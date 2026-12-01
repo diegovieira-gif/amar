@@ -1,47 +1,25 @@
 import BottomNav from "@/components/BottomNav";
 import Hero from "@/components/Hero";
 import TopBar from "@/components/TopBar";
-import { directus } from "@/lib/directus";
-import type { AmarCategoria, AmarCampanha, AmarProjeto } from "@/lib/directus";
-import { readItems } from "@directus/sdk";
+import { getCampanhas, getCategorias, getProjetos } from "@/lib/content";
 import Link from "next/link";
 import CategoryChip from "@/components/CategoryChip";
 import HomeHighlightsCarousel from "@/components/home/HomeHighlightsCarousel";
 import ProjetosCarousel from "@/components/home/ProjetosCarousel";
 
-export const dynamic = 'force-dynamic';
-export const fetchCache = 'force-no-store';
+// Renderiza a cada visita, mas os dados vêm do cache de 2 min da camada de conteúdo.
+export const dynamic = "force-dynamic";
 
 export default async function Home() {
-  const [categoriasResult, campanhasResult, projetosResult] = await Promise.allSettled([
-    directus.request(
-      readItems("amar_categorias", {
-        filter: { status: { _eq: "published" } },
-        sort: ["ordem"] as const,
-      })
-    ),
-    directus.request(
-      readItems("amar_campanhas", {
-        filter: { status: { _eq: "published" } },
-        fields: ["*", "imagem_capa.*", "url_instagram"] as any,
-      })
-    ),
-    directus.request(
-      readItems("amar_projetos", {
-        filter: { status: { _eq: "published" } },
-        sort: ["ordem"] as const,
-        fields: ["*", "imagem_capa.*", "link_imagem"] as any,
-      })
-    ),
+  const [categoriasRes, campanhasRes, projetosRes] = await Promise.all([
+    getCategorias(),
+    getCampanhas(),
+    getProjetos(),
   ]);
 
-  if (categoriasResult.status === 'rejected') console.error('Erro ao buscar categorias:', categoriasResult.reason);
-  if (campanhasResult.status === 'rejected') console.error('Erro ao buscar campanhas:', campanhasResult.reason);
-  if (projetosResult.status === 'rejected') console.error('Erro ao buscar projetos:', projetosResult.reason);
-
-  const categorias = (categoriasResult.status === 'fulfilled' ? categoriasResult.value : []) as unknown as AmarCategoria[];
-  const campanhas = (campanhasResult.status === 'fulfilled' ? campanhasResult.value : []) as unknown as AmarCampanha[];
-  const projetos = (projetosResult.status === 'fulfilled' ? projetosResult.value : []) as unknown as AmarProjeto[];
+  const categorias = categoriasRes.data;
+  const campanhas = campanhasRes.data;
+  const projetos = projetosRes.data;
 
   return (
     <div className="relative flex min-h-screen flex-col bg-[var(--bg-app)]">
@@ -107,7 +85,9 @@ export default async function Home() {
               ))
             ) : (
               <p className="text-sm text-[var(--text-secondary)]">
-                Nenhuma categoria encontrada.
+                {categoriasRes.ok
+                  ? "Nenhuma categoria disponível no momento."
+                  : "Não foi possível carregar as categorias agora. Tente novamente em alguns minutos."}
               </p>
             )}
           </div>

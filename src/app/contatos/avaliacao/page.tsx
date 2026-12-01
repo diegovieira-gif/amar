@@ -2,7 +2,7 @@
 
 import BottomNav from "@/components/BottomNav";
 import TopBar from "@/components/TopBar";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 
 type IconProps = React.SVGProps<SVGSVGElement>;

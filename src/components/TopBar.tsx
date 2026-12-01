@@ -3,40 +3,7 @@
 import IconButton from "./IconButton";
 import { useTheme } from "@/context/theme-context";
 
-function IconSearch() {
-  return (
-    <svg
-      aria-hidden
-      className="h-6 w-6"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-    >
-      <circle cx="11" cy="11" r="5.5" />
-      <path d="m15.5 15.5 3.25 3.25" strokeLinecap="round" />
-    </svg>
-  );
-}
 
-function IconBell() {
-  return (
-    <svg
-      aria-hidden
-      className="h-6 w-6"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.6"
-    >
-      <path
-        d="M6.5 10.5a5.5 5.5 0 0 1 11 0v2.25c0 .86.32 1.69.9 2.33l.35.38c.38.42.1 1.09-.47 1.09H5.72c-.57 0-.85-.67-.47-1.09l.35-.38c.58-.64.9-1.47.9-2.33Z"
-        strokeLinecap="round"
-      />
-      <path d="M10 18.5a2 2 0 0 0 4 0" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 function IconMoon() {
   return (

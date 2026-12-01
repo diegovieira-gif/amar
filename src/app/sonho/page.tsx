@@ -4,12 +4,15 @@ import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import TopBar from "@/components/TopBar";
 import BottomNav from "@/components/BottomNav";
+import AvisoPrivacidade from "@/components/AvisoPrivacidade";
+import { cpfValido, formatarCpf, formatarTelefone, telefoneValido } from "@/lib/validacao";
 
 const MAX_SEGUNDOS = 60;
 
 export default function SonhoPage() {
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [consentimento, setConsentimento] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
   const [timeLeft, setTimeLeft] = useState(60);
   const [step, setStep] = useState<"intro" | "recording" | "form" | "success">("intro");
   const [loading, setLoading] = useState(false);
@@ -63,7 +66,7 @@ export default function SonhoPage() {
       }, 1000);
     } catch (err) {
       console.error("Erro ao acessar microfone:", err);
-      alert("Não foi possível acessar o microfone. Verifique as permissões.");
+      setErro("Não foi possível acessar o microfone. Verifique se o navegador tem permissão para usá-lo.");
     }
   };
 
@@ -80,13 +83,26 @@ export default function SonhoPage() {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
+    const formatado =
+      name === "cpf" ? formatarCpf(value) : name === "telefone" ? formatarTelefone(value) : value;
+    setFormData((prev) => ({ ...prev, [name]: formatado }));
+    setErro(null);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!audioBlob || !consentimento) return;
 
+    if (!telefoneValido(formData.telefone)) {
+      setErro("Confira o telefone: informe DDD e número.");
+      return;
+    }
+    if (!cpfValido(formData.cpf)) {
+      setErro("Confira o CPF: o número informado não é válido.");
+      return;
+    }
+
+    setErro(null);
     setLoading(true);
     try {
       // Usar a rota da API local para evitar problemas de CORS e ocultar o token
@@ -103,13 +119,14 @@ export default function SonhoPage() {
       });
 
       if (!response.ok) {
-        throw new Error("Falha ao salvar o sonho no servidor interno");
+        const corpo = await response.json().catch(() => null);
+        setErro(corpo?.error ?? "Não foi possível enviar seu sonho agora. Tente novamente.");
+        return;
       }
 
       setStep("success");
-    } catch (err) {
-      console.error(err);
-      alert("Ocorreu um erro ao enviar seu sonho. Tente novamente.");
+    } catch {
+      setErro("Não foi possível enviar seu sonho agora. Verifique sua conexão e tente novamente.");
     } finally {
       setLoading(false);
     }
@@ -140,6 +157,11 @@ export default function SonhoPage() {
               <span className="material-symbols-outlined text-4xl">mic</span>
             </button>
             <span className="text-sm font-medium text-rose-500 animate-pulse">Toque para gravar</span>
+            {erro && (
+              <p role="alert" className="max-w-xs rounded-xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+                {erro}
+              </p>
+            )}
           </div>
         )}
 
@@ -188,7 +210,7 @@ export default function SonhoPage() {
                   placeholder="Seu nome"
                 />
               </div>
-              <div className="grid grid-cols-2 gap-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                 <div className="space-y-1.5">
                   <label htmlFor="sonho-telefone" className="text-sm font-semibold ml-1 text-[var(--text-secondary)]">Telefone</label>
                   <input
@@ -221,30 +243,36 @@ export default function SonhoPage() {
                 </div>
               </div>
 
-              <div className="flex items-start gap-3 rounded-2xl border border-[var(--border-soft)] px-4 py-3">
-                <input
-                  id="sonho-consentimento"
-                  type="checkbox"
-                  required
-                  checked={consentimento}
-                  onChange={(e) => setConsentimento(e.target.checked)}
-                  className="mt-1 h-5 w-5 flex-none accent-rose-500"
-                />
-                <label htmlFor="sonho-consentimento" className="text-sm leading-relaxed text-[var(--text-secondary)]">
-                  Autorizo a Sermulher a guardar meu áudio, nome, telefone e CPF para entrar em contato comigo
-                  sobre o meu sonho, conforme os{" "}
-                  <a
-                    href="/menu/termos-privacidade"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    aria-label="Termos e Privacidade (abre em nova aba)"
-                    className="font-semibold underline"
-                  >
-                    Termos e Privacidade
-                  </a>
-                  . Posso pedir a exclusão dos meus dados a qualquer momento.
-                </label>
+              <div className="flex flex-col gap-3 rounded-2xl border border-[var(--border-soft)] px-4 py-3">
+                <details className="text-[var(--text-secondary)]">
+                  <summary className="cursor-pointer text-sm font-semibold">
+                    Como usamos seus dados
+                  </summary>
+                  <div className="mt-2">
+                    <AvisoPrivacidade compacto />
+                  </div>
+                </details>
+                <div className="flex items-start gap-3">
+                  <input
+                    id="sonho-consentimento"
+                    type="checkbox"
+                    required
+                    checked={consentimento}
+                    onChange={(e) => setConsentimento(e.target.checked)}
+                    className="mt-1 h-5 w-5 flex-none accent-rose-500"
+                  />
+                  <label htmlFor="sonho-consentimento" className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                    Li como meus dados serão usados e autorizo a Sermulher a guardar meu áudio, nome, telefone e CPF
+                    para entrar em contato comigo. Posso pedir a exclusão a qualquer momento.
+                  </label>
+                </div>
               </div>
+
+              {erro && (
+                <p role="alert" className="rounded-xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
+                  {erro}
+                </p>
+              )}
 
               <button
                 type="submit"

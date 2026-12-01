@@ -1,21 +1,17 @@
-import type { Metadata } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Providers } from "./providers";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
+import { THEME_INIT_SCRIPT } from "@/context/theme-context";
 
 export const metadata: Metadata = {
   title: "AMAR",
-  description: "Aplicativo da Mulher Aracajuana",
+  description: "Aplicativo da Mulher Aracajuana — Sermulher, Prefeitura de Aracaju",
+  manifest: "/manifest.json",
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "AMAR" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#e11d48",
 };
 
 export default function RootLayout({
@@ -26,13 +22,15 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" suppressHydrationWarning>
       <head>
-        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet" />
-        <link rel="manifest" href="/manifest.json" />
-        <meta name="apple-mobile-web-app-capable" content="yes" />
-        <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-        <meta name="theme-color" content="#e11d48" />
+        {/* Aplica o tema salvo antes da primeira pintura (evita troca de cor ao carregar) */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
+        {/* eslint-disable-next-line @next/next/no-page-custom-font, @next/next/google-font-display -- fonte de ícones global no layout raiz; display=block evita mostrar o nome do ícone em texto enquanto carrega */}
+        <link
+          href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&display=block"
+          rel="stylesheet"
+        />
       </head>
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
+      <body className="antialiased">
         <Providers>
           <div className="min-h-screen" style={{ backgroundColor: 'var(--bg-app)', color: 'var(--text-primary)' }}>
             <div className="mx-auto flex min-h-screen w-full max-w-lg flex-col px-4">
