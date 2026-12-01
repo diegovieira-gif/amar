@@ -13,6 +13,7 @@ export default function SonhoPage() {
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
   const [consentimento, setConsentimento] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [isca, setIsca] = useState(""); // campo isca anti-robô: pessoas nunca preenchem
   const [timeLeft, setTimeLeft] = useState(60);
   const [step, setStep] = useState<"intro" | "recording" | "form" | "success">("intro");
   const [loading, setLoading] = useState(false);
@@ -112,6 +113,7 @@ export default function SonhoPage() {
       apiFormData.append("telefone", formData.telefone);
       apiFormData.append("cpf", formData.cpf);
       apiFormData.append("consentimento", "sim");
+      apiFormData.append("website", isca);
 
       const response = await fetch("/api/sonho", {
         method: "POST",
@@ -139,8 +141,8 @@ export default function SonhoPage() {
       <main className="relative flex flex-1 flex-col items-center justify-center gap-8 pb-32 pt-24 px-6">
         {step === "intro" && (
           <div className="flex flex-col items-center text-center gap-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
-            <div className="h-24 w-24 rounded-full bg-rose-100 flex items-center justify-center text-rose-500 shadow-inner">
-              <span className="material-symbols-outlined text-5xl">stars</span>
+            <div className="h-24 w-24 rounded-full bg-rose-100 flex items-center justify-center text-rose-700 shadow-inner">
+              <span aria-hidden="true" className="material-symbols-outlined text-5xl">stars</span>
             </div>
             <div className="space-y-2">
               <h1 className="text-3xl font-bold text-[var(--text-primary)]">Qual é o seu sonho?</h1>
@@ -151,12 +153,12 @@ export default function SonhoPage() {
             <button
               type="button"
               onClick={startRecording}
-              aria-label="Começar a gravar"
-              className="mt-4 flex h-20 w-20 items-center justify-center rounded-full bg-rose-500 text-white shadow-lg shadow-rose-200 transition-transform hover:scale-110 active:scale-95"
+              className="mt-4 flex h-20 w-20 items-center justify-center rounded-full bg-rose-600 text-white shadow-lg shadow-rose-200 transition-transform hover:scale-110 active:scale-95"
             >
-              <span className="material-symbols-outlined text-4xl">mic</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-4xl">mic</span>
+              <span className="sr-only">Começar a gravar</span>
             </button>
-            <span className="text-sm font-medium text-rose-500 animate-pulse">Toque para gravar</span>
+            <span className="text-sm font-medium" style={{ color: "var(--text-primary)" }}>Toque para gravar</span>
             {erro && (
               <p role="alert" className="max-w-xs rounded-xl bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700">
                 {erro}
@@ -170,7 +172,7 @@ export default function SonhoPage() {
             <div className="relative flex items-center justify-center">
               <div className="absolute h-40 w-40 animate-ping rounded-full bg-rose-500/20" />
               <div className="absolute h-32 w-32 animate-pulse rounded-full bg-rose-500/40" />
-              <div className="h-24 w-24 rounded-full bg-rose-500 flex items-center justify-center text-white relative z-10 shadow-lg">
+              <div className="h-24 w-24 rounded-full bg-rose-600 flex items-center justify-center text-white relative z-10 shadow-lg">
                 <span className="text-2xl font-bold">{timeLeft}s</span>
               </div>
             </div>
@@ -182,7 +184,7 @@ export default function SonhoPage() {
               onClick={stopRecording}
               className="flex items-center gap-2 rounded-full bg-slate-900 px-8 py-4 text-white font-bold shadow-lg transition-transform active:scale-95"
             >
-              <span className="material-symbols-outlined">stop</span>
+              <span aria-hidden="true" className="material-symbols-outlined">stop</span>
               Parar Gravação
             </button>
           </div>
@@ -196,6 +198,17 @@ export default function SonhoPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+              <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                <label htmlFor="sonho-website">Não preencha este campo</label>
+                <input
+                  id="sonho-website"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={isca}
+                  onChange={(e) => setIsca(e.target.value)}
+                />
+              </div>
               <div className="space-y-1.5">
                 <label htmlFor="sonho-nome" className="text-sm font-semibold ml-1 text-[var(--text-secondary)]">Nome Completo</label>
                 <input
@@ -277,7 +290,7 @@ export default function SonhoPage() {
               <button
                 type="submit"
                 disabled={loading || !consentimento}
-                className="mt-4 flex h-16 items-center justify-center rounded-2xl bg-rose-500 font-bold text-white shadow-lg shadow-rose-200 transition-all disabled:opacity-50 active:scale-95"
+                className="mt-4 flex h-16 items-center justify-center rounded-2xl bg-rose-600 font-bold text-white shadow-lg shadow-rose-200 transition-all disabled:opacity-50 active:scale-95"
               >
                 {loading ? (
                   <div className="h-6 w-6 animate-spin rounded-full border-2 border-white border-t-transparent" />
@@ -288,7 +301,7 @@ export default function SonhoPage() {
               <button
                 type="button"
                 onClick={() => setStep("intro")}
-                className="text-sm font-medium text-[var(--text-secondary)] hover:text-rose-500 transition-colors"
+                className="text-sm font-medium text-[var(--text-secondary)] hover:text-rose-700 transition-colors"
               >
                 Gravar novamente
               </button>
@@ -299,7 +312,7 @@ export default function SonhoPage() {
         {step === "success" && (
           <div className="flex flex-col items-center text-center gap-6 animate-in zoom-in duration-500">
             <div className="h-24 w-24 rounded-full bg-green-100 flex items-center justify-center text-green-500">
-              <span className="material-symbols-outlined text-5xl">check_circle</span>
+              <span aria-hidden="true" className="material-symbols-outlined text-5xl">check_circle</span>
             </div>
             <div className="space-y-2">
               <h2 className="text-3xl font-bold text-[var(--text-primary)]">Sonho Enviado!</h2>

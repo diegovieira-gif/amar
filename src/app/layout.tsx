@@ -2,12 +2,22 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Providers } from "./providers";
 import { THEME_INIT_SCRIPT } from "@/context/theme-context";
+import { SITE_URL } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: "AMAR",
-  description: "Aplicativo da Mulher Aracajuana — Sermulher, Prefeitura de Aracaju",
-  manifest: "/manifest.json",
+  metadataBase: new URL(SITE_URL),
+  title: { default: "AMAR", template: "%s | AMAR" },
+  description: "Aplicativo da Mulher Aracajuana — serviços, acolhimento e rede de proteção da Sermulher, Prefeitura de Aracaju.",
+  applicationName: "AMAR",
   appleWebApp: { capable: true, statusBarStyle: "default", title: "AMAR" },
+  openGraph: {
+    type: "website",
+    locale: "pt_BR",
+    siteName: "AMAR",
+    title: "AMAR — Aplicativo da Mulher Aracajuana",
+    description: "Serviços, acolhimento e rede de proteção da Sermulher, Prefeitura de Aracaju.",
+    images: [{ url: "/icon-512x512.png", width: 512, height: 512, alt: "AMAR" }],
+  },
 };
 
 export const viewport: Viewport = {

@@ -44,10 +44,14 @@ npm run dev                  # http://localhost:3000
 ## Verificações
 
 ```bash
-npm run lint       # ESLint sem erros nem avisos
-npm run build      # build de produção
-npm run typecheck  # TypeScript (rode depois do build)
+npm run lint           # ESLint sem erros nem avisos
+npm run build          # build de produção
+npm run typecheck      # TypeScript (rode depois do build)
+npm test               # testes unitários (Vitest): validação, limite de envios, helpers de mapa, /api/sonho, /api/assets
+npm run test:e2e       # testes no navegador (Playwright) + acessibilidade (axe); rode o build antes
 ```
+
+Os testes e2e rodam contra o app compilado e um **Directus simulado** (`tests/e2e/mock-directus.mjs`): não tocam o servidor real e não precisam de VPN nem de internet. Eles cobrem o conteúdo das páginas, o fluxo do Sonho (com microfone falso), a segurança do conteúdo vindo do CMS, SEO/PWA e **WCAG 2.1 A/AA em 12 páginas nos 3 temas**.
 
 O mesmo roda no GitHub Actions a cada pull request ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)), junto com `npm audit --omit=dev`.
 
@@ -60,7 +64,8 @@ Variáveis no Coolify: `NEXT_PUBLIC_DIRECTUS_URL` (ou `DIRECTUS_API_URL`) e `DIR
 ## Segurança e privacidade
 
 - Cabeçalhos de segurança e CSP em [`next.config.ts`](next.config.ts).
-- `/api/sonho`: exige consentimento, valida CPF e telefone, limita o áudio a 3 MB e aceita só `audio/*`.
+- `/api/sonho`: exige consentimento, valida CPF e telefone, limita o áudio a 3 MB (só `audio/*`), no máximo 5 envios por hora por IP e campo isca anti-robô.
 - `/api/assets`: repassa apenas `image/*` e `video/*` (áudios de sonhos nunca são servidos).
 - O aviso de privacidade fica no próprio app ([`src/components/AvisoPrivacidade.tsx`](src/components/AvisoPrivacidade.tsx)), no formulário do Sonho e em *Termos e Privacidade*.
 - Telas ainda sem conteúdo real ficam fora do ar pela lista `ROTAS_EM_CONSTRUCAO` em `next.config.ts`.
+- Documentos de LGPD (RIPD, política de retenção, resposta a incidentes) em [`docs/lgpd/`](docs/lgpd/), para validação do encarregado e da PGM.

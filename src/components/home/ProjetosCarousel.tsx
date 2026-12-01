@@ -57,21 +57,21 @@ function SlideCard({
         )}
       </div>
 
-      <div className="flex flex-col gap-4 p-6 bg-white dark:bg-gray-900 flex-1">
+      <div className="flex flex-col gap-4 p-6 flex-1" style={{ backgroundColor: "var(--bg-surface)", color: "var(--surface-text-primary)" }}>
         {/* Mostramos o título sempre para facilitar a leitura se a imagem não carregar ou for muito escura */}
         <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
         
-        {description && <p className="text-sm opacity-80 line-clamp-2">{description}</p>}
+        {description && <p className="text-sm line-clamp-2" style={{ color: "var(--surface-text-secondary)" }}>{description}</p>}
         
         <div className="mt-auto pt-2 flex flex-wrap gap-3">
           <Link
             href={ctaHref || "#"}
             onClick={(e) => e.stopPropagation()}
             suppressHydrationWarning
-            className="inline-flex w-full items-center justify-center rounded-xl bg-teal-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-700 focus:outline-none focus:ring-2 focus:ring-teal-400 dark:bg-teal-500 dark:hover:bg-teal-600"
+            className="inline-flex w-full items-center justify-center rounded-xl bg-teal-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-teal-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-teal-700"
           >
             Saiba mais
-            <span className="material-symbols-outlined ml-2 text-[20px]">arrow_forward</span>
+            <span aria-hidden="true" className="material-symbols-outlined ml-2 text-[20px]">arrow_forward</span>
           </Link>
         </div>
       </div>

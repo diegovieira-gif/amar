@@ -130,7 +130,7 @@ function getIconComponent(iconKey: string | undefined) {
       </svg>
     ),
   };
-  return icons[iconKey] ? icons[iconKey] : <span className="material-symbols-outlined">{iconKey}</span>;
+  return icons[iconKey] ? icons[iconKey] : <span aria-hidden="true" className="material-symbols-outlined">{iconKey}</span>;
 }
 
 export default function ServiceListClient({ category, services }: Props) {

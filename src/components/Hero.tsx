@@ -26,7 +26,7 @@ export default function Hero() {
       </div>
       <div className="relative flex flex-col gap-4">
         <Image 
-          src="/icon-512x512.png" 
+          src="/logo-320.webp" 
           alt="AMAR Logo" 
           width={160} 
           height={160} 

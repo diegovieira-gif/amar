@@ -2,6 +2,11 @@ import BottomNav from "@/components/BottomNav";
 import TopBar from "@/components/TopBar";
 import { getContatos } from "@/lib/content";
 
+export const metadata = {
+  title: "Rede de Apoio",
+  description: "Telefones de emergência e contatos da rede de apoio à mulher.",
+};
+
 export const dynamic = "force-dynamic";
 
 const NUMEROS_FIXOS = ["180", "190", "153", "192", "100"];
@@ -117,7 +122,7 @@ export default async function ContatosPage() {
 
         <section className="flex flex-col gap-4">
           <div className="flex items-center gap-2 px-1">
-            <span className="text-rose-500">
+            <span className="text-rose-700">
               <IconShield />
             </span>
             <h2
@@ -137,7 +142,7 @@ export default async function ContatosPage() {
                 style={{ backgroundColor: "var(--bg-surface)" }}
               >
                 <div className="flex flex-col gap-1">
-                  <h3 className="text-base font-bold text-rose-600">
+                  <h3 className="text-base font-bold text-rose-700">
                     {em.nome || "Contato de emergência"}
                   </h3>
                   <p
@@ -147,7 +152,7 @@ export default async function ContatosPage() {
                     {em.descricao || "Sem descrição."}
                   </p>
                 </div>
-                <div className="flex flex-col items-center justify-center flex-shrink-0 bg-rose-50 text-rose-600 rounded-full w-14 h-14 shadow-sm border border-rose-100">
+                <div className="flex flex-col items-center justify-center flex-shrink-0 bg-rose-50 text-rose-700 rounded-full w-14 h-14 shadow-sm border border-rose-100">
                   <span className="font-extrabold text-lg">
                     {em.telefone || "-"}
                   </span>
@@ -208,7 +213,7 @@ export default async function ContatosPage() {
                     {contato.telefone && (
                       <a
                         href={`tel:${contato.telefone}`}
-                        className="flex items-center gap-2 text-sm text-blue-500 font-medium w-fit"
+                        className="flex items-center gap-2 text-sm text-blue-700 font-medium w-fit"
                       >
                         <IconPhone />
                         <span>{contato.telefone}</span>

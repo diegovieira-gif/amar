@@ -2,6 +2,11 @@ import BottomNav from "@/components/BottomNav";
 import TopBar from "@/components/TopBar";
 import { getCursos } from "@/lib/content";
 
+export const metadata = {
+  title: "Cursos e Eventos",
+  description: "Oficinas, palestras e cursos de capacitação para mulheres.",
+};
+
 export const dynamic = 'force-dynamic';
 
 function IconCalendar() {

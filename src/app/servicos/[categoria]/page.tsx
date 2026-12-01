@@ -1,5 +1,6 @@
 import BottomNav from "@/components/BottomNav";
 import TopBar from "@/components/TopBar";
+import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCategoria, getServicosDaCategoria } from "@/lib/content";
@@ -17,6 +18,14 @@ function IconArrowLeft() {
       <path d="m15 18-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { categoria } = await params;
+  const { data } = await getCategoria(categoria);
+  return data
+    ? { title: data.nome, description: `Serviços de ${data.nome} para mulheres em Aracaju.` }
+    : { title: "Serviços" };
 }
 
 export default async function CategoryServicesPage({ params }: PageProps) {

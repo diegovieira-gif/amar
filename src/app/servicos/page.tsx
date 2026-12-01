@@ -3,6 +3,11 @@ import TopBar from "@/components/TopBar";
 import Link from "next/link";
 import { getCategorias } from "@/lib/content";
 
+export const metadata = {
+  title: "Serviços",
+  description: "Serviços da rede de proteção e acolhimento à mulher em Aracaju.",
+};
+
 export const dynamic = "force-dynamic";
 
 function IconChevron() {
@@ -124,7 +129,7 @@ function getIconComponent(iconKey: string | undefined) {
   return icons[safeIconKey] ? (
     icons[safeIconKey]
   ) : (
-    <span className="material-symbols-outlined">{safeIconKey}</span>
+    <span aria-hidden="true" className="material-symbols-outlined">{safeIconKey}</span>
   );
 }
 

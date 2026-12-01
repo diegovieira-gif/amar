@@ -1,10 +1,15 @@
 import { NextResponse } from "next/server";
 import { getDirectusConfig } from "@/lib/directus";
 import { cpfValido, somenteDigitos, telefoneValido } from "@/lib/validacao";
+import { ipDoCliente, verificarLimite } from "@/lib/rate-limit";
 
 // 60 s de áudio em webm/opus ficam bem abaixo de 1 MB; 3 MB dá folga para outros codecs.
 const MAX_AUDIO_BYTES = 3 * 1024 * 1024;
 const MAX_BODY_BYTES = MAX_AUDIO_BYTES + 64 * 1024;
+
+// Limites de envio: por pessoa (IP) e no total, para conter abuso do formulário público.
+const LIMITE_POR_IP = { max: 5, janelaMs: 60 * 60 * 1000 };
+const LIMITE_GLOBAL = { max: 300, janelaMs: 60 * 60 * 1000 };
 
 function campo(formData: FormData, nome: string, max: number): string {
   const valor = formData.get(nome);
@@ -44,6 +49,16 @@ async function lerCorpoLimitado(request: Request, limite: number): Promise<Uint8
 }
 
 export async function POST(request: Request) {
+  const porIp = verificarLimite(`sonho:ip:${ipDoCliente(request.headers)}`, LIMITE_POR_IP.max, LIMITE_POR_IP.janelaMs);
+  const global = verificarLimite("sonho:global", LIMITE_GLOBAL.max, LIMITE_GLOBAL.janelaMs);
+  if (!porIp.permitido || !global.permitido) {
+    const espera = Math.max(porIp.tentarEmSegundos, global.tentarEmSegundos);
+    return NextResponse.json(
+      { error: "Muitos envios em pouco tempo. Tente novamente mais tarde." },
+      { status: 429, headers: { "Retry-After": String(espera) } },
+    );
+  }
+
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > MAX_BODY_BYTES) {
     return erro("Áudio muito grande.", 413);
@@ -68,6 +83,11 @@ export async function POST(request: Request) {
       if (e instanceof CorpoMuitoGrande) return erro("Áudio muito grande.", 413);
       return erro("Envio inválido.", 400);
     }
+    // Campo isca ("website"): invisível para pessoas, preenchido por robôs. Finge sucesso e descarta.
+    if (campo(formData, "website", 200)) {
+      return NextResponse.json({ success: true });
+    }
+
     const file = formData.get("file");
     const nome = campo(formData, "nome", 120);
     const telefone = campo(formData, "telefone", 20);

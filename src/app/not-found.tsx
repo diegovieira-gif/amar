@@ -2,7 +2,7 @@ import Link from "next/link";
 import BottomNav from "@/components/BottomNav";
 import TopBar from "@/components/TopBar";
 
-export const metadata = { title: "Página não encontrada | AMAR" };
+export const metadata = { title: "Página não encontrada" };
 
 export default function NotFound() {
   return (

@@ -4,6 +4,11 @@ import TopBar from "@/components/TopBar";
 import { getCampanhas } from "@/lib/content";
 import { InstagramEmbedCard } from "./InstagramEmbedCard";
 
+export const metadata = {
+  title: "Campanhas",
+  description: "Campanhas de conscientização, apoio e ações de impacto social da Sermulher.",
+};
+
 export const dynamic = "force-dynamic";
 
 export default async function CampanhasPage() {
@@ -25,7 +30,7 @@ export default async function CampanhasPage() {
           <h1 className="text-3xl font-semibold" style={{ color: 'var(--text-primary)' }}>
             Campanhas para Mulheres
           </h1>
-          <p className="text-sm opacity-80" style={{ color: 'var(--text-secondary)' }}>
+          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
             Conscientização, apoio e ações de impacto social.
           </p>
         </div>
@@ -47,11 +52,11 @@ export default async function CampanhasPage() {
                   <h2 className="text-lg font-semibold">{campanha.titulo}</h2>
                 </div>
                 {campanha.url_instagram && (
-                  <InstagramEmbedCard url={campanha.url_instagram} />
+                  <InstagramEmbedCard url={campanha.url_instagram} titulo={campanha.titulo} />
                 )}
                 {!campanha.url_instagram && (
                    <div className="p-4">
-                     <p className="text-sm opacity-80">Mais detalhes em breve.</p>
+                     <p className="text-sm">Mais detalhes em breve.</p>
                    </div>
                 )}
               </div>
@@ -66,7 +71,7 @@ export default async function CampanhasPage() {
               }}
             >
               <div className="flex flex-col gap-4 text-center">
-                <p className="text-sm opacity-80">{campanhasRes.ok ? "Nenhuma campanha disponível no momento." : "Não foi possível carregar as campanhas agora. Tente novamente em alguns minutos."}</p>
+                <p className="text-sm">{campanhasRes.ok ? "Nenhuma campanha disponível no momento." : "Não foi possível carregar as campanhas agora. Tente novamente em alguns minutos."}</p>
               </div>
             </div>
           )}

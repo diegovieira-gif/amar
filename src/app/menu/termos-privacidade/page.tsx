@@ -3,7 +3,7 @@ import TopBar from "@/components/TopBar";
 import AvisoPrivacidade from "@/components/AvisoPrivacidade";
 import Link from "next/link";
 
-export const metadata = { title: "Termos e Privacidade | AMAR" };
+export const metadata = { title: "Termos e Privacidade" };
 
 function IconArrowLeft() {
   return (

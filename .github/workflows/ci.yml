@@ -35,5 +35,24 @@ jobs:
       - name: Tipos
         run: npm run typecheck
 
+      - name: Testes unitários
+        run: npm test
+
+      - name: Instalar navegador dos testes e2e
+        run: npx playwright install --with-deps chromium
+
+      - name: Testes e2e e acessibilidade
+        run: npm run test:e2e
+
+      - name: Relatório dos testes e2e
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-e2e
+          path: |
+            playwright-report
+            test-results
+          retention-days: 7
+
       - name: Vulnerabilidades (produção)
         run: npm audit --omit=dev --audit-level=high

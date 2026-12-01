@@ -50,3 +50,8 @@ docker-compose.yml
 *.log
 .env*
 !.env.example
+
+# testes
+/test-results/
+/playwright-report/
+/coverage/
