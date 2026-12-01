@@ -13,6 +13,34 @@ function erro(mensagem: string, status: number) {
   return NextResponse.json({ error: mensagem }, { status });
 }
 
+class CorpoMuitoGrande extends Error {}
+
+// Lê o corpo contando bytes e interrompe ao passar do limite, mesmo sem Content-Length
+// (uploads chunked), antes de interpretar o multipart.
+async function lerCorpoLimitado(request: Request, limite: number): Promise<Uint8Array<ArrayBuffer>> {
+  const reader = request.body?.getReader();
+  if (!reader) return new Uint8Array(new ArrayBuffer(0));
+  const partes: Uint8Array[] = [];
+  let total = 0;
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > limite) {
+      await reader.cancel().catch(() => {});
+      throw new CorpoMuitoGrande();
+    }
+    partes.push(value);
+  }
+  const corpo = new Uint8Array(new ArrayBuffer(total));
+  let offset = 0;
+  for (const parte of partes) {
+    corpo.set(parte, offset);
+    offset += parte.byteLength;
+  }
+  return corpo;
+}
+
 export async function POST(request: Request) {
   const contentLength = Number(request.headers.get("content-length") || 0);
   if (contentLength > MAX_BODY_BYTES) {
@@ -20,11 +48,23 @@ export async function POST(request: Request) {
   }
 
   let fileId: string | null = null;
+  // Só apaga o áudio quando o Directus confirmou que o registro NÃO foi criado.
+  // Timeout ou queda de conexão são ambíguos: o registro pode ter sido salvo.
+  let registroFalhouComCerteza = false;
   const directusUrl = process.env.NEXT_PUBLIC_DIRECTUS_URL;
   const directusToken = process.env.DIRECTUS_TOKEN;
 
   try {
-    const formData = await request.formData();
+    let formData: FormData;
+    try {
+      const corpo = await lerCorpoLimitado(request, MAX_BODY_BYTES);
+      formData = await new Response(corpo, {
+        headers: { "content-type": request.headers.get("content-type") || "" },
+      }).formData();
+    } catch (e) {
+      if (e instanceof CorpoMuitoGrande) return erro("Áudio muito grande.", 413);
+      return erro("Envio inválido.", 400);
+    }
     const file = formData.get("file");
     const nome = campo(formData, "nome", 120);
     const telefone = campo(formData, "telefone", 20);
@@ -39,7 +79,7 @@ export async function POST(request: Request) {
     if (file.size > MAX_AUDIO_BYTES) {
       return erro("Áudio muito grande.", 413);
     }
-    if (file.type && !file.type.startsWith("audio/")) {
+    if (!file.type.startsWith("audio/")) {
       return erro("Formato de arquivo não aceito.", 415);
     }
     if (!nome || !telefone || !cpf) {
@@ -77,6 +117,7 @@ export async function POST(request: Request) {
       signal: AbortSignal.timeout(10000),
     });
     if (!itemRes.ok) {
+      registroFalhouComCerteza = true;
       throw new Error(`Falha ao salvar o sonho (HTTP ${itemRes.status})`);
     }
 
@@ -84,8 +125,8 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Erro na API de Sonho:", error instanceof Error ? error.message : error);
 
-    // Não deixa áudio órfão no Directus se o registro falhou
-    if (fileId && directusUrl && directusToken) {
+    // Não deixa áudio órfão no Directus quando o registro com certeza não foi criado
+    if (fileId && registroFalhouComCerteza && directusUrl && directusToken) {
       await fetch(`${directusUrl}/files/${encodeURIComponent(fileId)}`, {
         method: "DELETE",
         headers: { Authorization: `Bearer ${directusToken}` },

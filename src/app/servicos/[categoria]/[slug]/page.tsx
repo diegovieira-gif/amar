@@ -40,6 +40,24 @@ function extractMapEmbedSrc(html: string): string | null {
   return url.toString();
 }
 
+// Segue redirecionamentos manualmente, validando o host de cada salto contra MAP_HOSTS,
+// com no máximo 5 saltos e um timeout total de 3 s.
+async function resolveMapRedirects(start: URL): Promise<string | null> {
+  const signal = AbortSignal.timeout(3000);
+  let current: URL | null = start;
+  try {
+    for (let hop = 0; hop < 5 && current; hop++) {
+      const res = await fetch(current, { method: 'HEAD', redirect: 'manual', signal });
+      const location = res.headers.get('location');
+      if (res.status < 300 || res.status >= 400 || !location) return current.toString();
+      current = parseMapUrl(new URL(location, current).toString());
+    }
+  } catch (err) {
+    console.error("Erro ao resolver link do mapa:", err);
+  }
+  return null;
+}
+
 export default async function ServiceDetailPage({ params }: PageProps) {
   const { categoria: categoriaSlug, slug: serviceSlug } = await params;
 
@@ -107,13 +125,10 @@ export default async function ServiceDetailPage({ params }: PageProps) {
   // Link curto do Google Maps: resolve o redirecionamento para obter o nome do local.
   // Só para hosts do Google, com timeout, para não permitir que o servidor acesse URLs arbitrárias.
   if (mapLink) {
-    try {
-      const res = await fetch(mapLink, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(3000) });
-      const finalUrl = res.url;
+    const finalUrl = await resolveMapRedirects(mapLink);
+    if (finalUrl) {
       const placeMatch = finalUrl.match(/\/place\/([^\/]+)/);
       enderecoProcessado = placeMatch ? decodeURIComponent(placeMatch[1].replace(/\+/g, ' ')) : finalUrl;
-    } catch (err) {
-      console.error("Erro ao resolver link do mapa:", err);
     }
   }
 

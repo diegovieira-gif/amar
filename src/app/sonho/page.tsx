@@ -233,9 +233,15 @@ export default function SonhoPage() {
                 <label htmlFor="sonho-consentimento" className="text-sm leading-relaxed text-[var(--text-secondary)]">
                   Autorizo a Sermulher a guardar meu áudio, nome, telefone e CPF para entrar em contato comigo
                   sobre o meu sonho, conforme os{" "}
-                  <Link href="/menu/termos-privacidade" className="font-semibold underline">
+                  <a
+                    href="/menu/termos-privacidade"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Termos e Privacidade (abre em nova aba)"
+                    className="font-semibold underline"
+                  >
                     Termos e Privacidade
-                  </Link>
+                  </a>
                   . Posso pedir a exclusão dos meus dados a qualquer momento.
                 </label>
               </div>
