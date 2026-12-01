@@ -5,7 +5,7 @@
   --bg-surface: #ffffff;
   --bg-surface-muted: #f4f4f5;
   --text-primary: #f4f4f5;
-  --text-secondary: #ffffff80;
+  --text-secondary: #b4b4ba;
   --text-muted: #a1a1a6;
   --accent: #ffffff;
   --accent-soft: rgba(255, 255, 255, 0.1);
@@ -17,8 +17,12 @@
   --button-secondary-border: #e5e5e7;
   --button-secondary-text: #171717;
   --surface-text-primary: #171717;
-  --surface-text-secondary: #a1a1a6;
+  --surface-text-secondary: #52525b;
   --surface-text-muted: #d4d4d8;
+  --nav-bg: #1c1c1f;
+  --nav-fg: #b4b4ba;
+  --nav-fg-active: #ffffff;
+  --on-dark-card: #f4f4f5;
 }
 
 * {
@@ -32,7 +36,7 @@ html:not([data-theme]) {
   --bg-surface: #ffffff;
   --bg-surface-muted: #f4f4f5;
   --text-primary: #f4f4f5;
-  --text-secondary: #ffffff80;
+  --text-secondary: #b4b4ba;
   --text-muted: #a1a1a6;
   --accent: #ffffff;
   --accent-soft: rgba(255, 255, 255, 0.1);
@@ -44,8 +48,12 @@ html:not([data-theme]) {
   --button-secondary-border: #e5e5e7;
   --button-secondary-text: #171717;
   --surface-text-primary: #171717;
-  --surface-text-secondary: #a1a1a6;
+  --surface-text-secondary: #52525b;
   --surface-text-muted: #d4d4d8;
+  --nav-bg: #1c1c1f;
+  --nav-fg: #b4b4ba;
+  --nav-fg-active: #ffffff;
+  --on-dark-card: #f4f4f5;
 }
 
 /* LIGHT THEME */
@@ -54,8 +62,8 @@ html[data-theme="light"] {
   --bg-surface: #ffffff;
   --bg-surface-muted: #f3f4f6;
   --text-primary: #1f2937;
-  --text-secondary: #6b7280;
-  --text-muted: #9ca3af;
+  --text-secondary: #4b5563;
+  --text-muted: #6b7280;
   --accent: #374151;
   --accent-soft: rgba(55, 65, 81, 0.1);
   --accent-hover: rgba(55, 65, 81, 0.15);
@@ -66,8 +74,12 @@ html[data-theme="light"] {
   --button-secondary-border: #d1d5db;
   --button-secondary-text: #1f2937;
   --surface-text-primary: #1f2937;
-  --surface-text-secondary: #6b7280;
+  --surface-text-secondary: #4b5563;
   --surface-text-muted: #d1d5db;
+  --nav-bg: #ffffff;
+  --nav-fg: #4b5563;
+  --nav-fg-active: #111827;
+  --on-dark-card: #f4f4f5;
 }
 
 /* PINK THEME */
@@ -77,7 +89,7 @@ html[data-theme="pink"] {
   --bg-surface-muted: #fce7f0;
   --text-primary: #831d63;
   --text-secondary: #a21d70;
-  --text-muted: #c45a90;
+  --text-muted: #a03d73;
   --accent: #d946a6;
   --accent-soft: rgba(217, 70, 166, 0.1);
   --accent-hover: rgba(217, 70, 166, 0.15);
@@ -90,6 +102,10 @@ html[data-theme="pink"] {
   --surface-text-primary: #831d63;
   --surface-text-secondary: #a21d70;
   --surface-text-muted: #d4a0c1;
+  --nav-bg: #ffffff;
+  --nav-fg: #a21d70;
+  --nav-fg-active: #831d63;
+  --on-dark-card: #f4f4f5;
 }
 
 body {
@@ -102,9 +118,27 @@ body {
   transition: background-color 0.3s ease, color 0.3s ease;
 }
 
-a {
-  color: inherit;
-  text-decoration: none;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Foco visível em todo o app (teclado) */
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* Em @layer base para as classes utilitárias do Tailwind (ex.: text-white em links) poderem sobrescrever */
+@layer base {
+  a {
+    color: inherit;
+    text-decoration: none;
+  }
 }
 
 .no-scrollbar::-webkit-scrollbar {

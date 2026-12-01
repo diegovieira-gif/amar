@@ -66,7 +66,7 @@ export default async function Home() {
               <p className="text-sm opacity-90 leading-tight">Fique por dentro de nossos projetos e ações.</p>
             </div>
             <div className="shrink-0">
-              <span className="material-symbols-outlined">open_in_new</span>
+              <span aria-hidden="true" className="material-symbols-outlined">open_in_new</span>
             </div>
           </a>
         </section>

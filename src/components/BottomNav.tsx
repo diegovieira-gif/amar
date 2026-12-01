@@ -1,5 +1,6 @@
 'use client';
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 function IconHome() {
@@ -59,51 +60,38 @@ export default function BottomNav() {
   const items = [
     { label: "Amar", icon: <IconHome />, href: "/" },
     { label: "Serviços", icon: <IconServices />, href: "/servicos" },
-    { label: "Sonho", icon: <span className="material-symbols-outlined">stars</span>, href: "/sonho" },
+    { label: "Sonho", icon: <span aria-hidden="true" className="material-symbols-outlined">stars</span>, href: "/sonho" },
     { label: "Cursos", icon: <IconHeart />, href: "/cursos" },
     { label: "Contatos", icon: <IconUser />, href: "/contatos" },
   ];
 
   return (
     <nav
+      aria-label="Navegação principal"
       className="fixed bottom-4 left-1/2 z-50 flex w-[min(420px,calc(100%-2rem))] -translate-x-1/2 items-center justify-between rounded-full border px-3 py-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.35)]"
       style={{
-        backgroundColor: 'var(--accent-soft)',
+        backgroundColor: 'var(--nav-bg)',
         borderColor: 'var(--border-soft)',
-        backdropFilter: 'blur(20px)',
       }}
     >
       {items.map((item) => {
         const isActive = item.label === activeLabel;
         return (
-          <a
+          <Link
             key={item.label}
             href={item.href}
+            aria-current={isActive ? "page" : undefined}
             className="group flex flex-1 flex-col items-center gap-1 text-[11px] font-semibold transition"
-            style={{
-              color: isActive ? 'var(--text-primary)' : 'var(--text-secondary)',
-            }}
+            style={{ color: isActive ? 'var(--nav-fg-active)' : 'var(--nav-fg)' }}
           >
             <span
-              className="flex h-10 w-10 items-center justify-center rounded-full transition"
-              style={{
-                backgroundColor: isActive ? 'var(--accent-soft)' : 'transparent',
-              }}
-              onMouseEnter={(e) => {
-                if (!isActive) {
-                  e.currentTarget.style.backgroundColor = 'var(--accent-soft)';
-                }
-              }}
-              onMouseLeave={(e) => {
-                if (!isActive) {
-                  e.currentTarget.style.backgroundColor = 'transparent';
-                }
-              }}
+              className="flex h-10 w-10 items-center justify-center rounded-full transition group-hover:bg-[var(--accent-soft)]"
+              style={{ backgroundColor: isActive ? 'var(--accent-soft)' : undefined }}
             >
               {item.icon}
             </span>
             <span className="leading-none">{item.label}</span>
-          </a>
+          </Link>
         );
       })}
     </nav>

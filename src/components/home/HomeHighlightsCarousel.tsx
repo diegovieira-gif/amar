@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination, A11y, Navigation } from "swiper/modules";
 import Image from "next/image";
-import { instagramEmbedUrl } from "@/app/campanhas/InstagramEmbedCard";
+import { instagramEmbedUrl } from "@/lib/instagram";
 
 // Swiper styles (scoped import is fine for App Router)
 import "swiper/css";

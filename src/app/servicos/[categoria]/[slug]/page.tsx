@@ -1,9 +1,11 @@
 import BottomNav from "@/components/BottomNav";
 import TopBar from "@/components/TopBar";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { unstable_cache } from "next/cache";
 import Link from "next/link";
 import { getCategoria, getServico } from "@/lib/content";
+import { extractMapEmbedSrc, linkSeguro, parseMapUrl } from "@/lib/mapa";
 
 export const dynamic = 'force-dynamic';
 
@@ -17,28 +19,6 @@ function IconArrowLeft() {
       <path d="m15 18-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   );
-}
-
-// Hosts aceitos para links e embeds de mapa vindos do CMS
-const MAP_HOSTS = ["maps.app.goo.gl", "goo.gl", "google.com", "www.google.com", "maps.google.com"];
-
-function parseMapUrl(value: string): URL | null {
-  try {
-    const url = new URL(value);
-    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
-    return MAP_HOSTS.includes(url.hostname) ? url : null;
-  } catch {
-    return null;
-  }
-}
-
-// Extrai apenas o src de um <iframe> do Google Maps colado no CMS (o HTML em si nunca é renderizado)
-function extractMapEmbedSrc(html: string): string | null {
-  const match = html.match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i);
-  if (!match) return null;
-  const url = parseMapUrl(match[1]);
-  if (!url || url.protocol !== "https:" || !url.pathname.startsWith("/maps")) return null;
-  return url.toString();
 }
 
 // Segue redirecionamentos manualmente, validando o host de cada salto contra MAP_HOSTS,
@@ -62,14 +42,11 @@ async function resolveMapRedirectsSemCache(start: string): Promise<string | null
 // O destino de um link curto não muda: resolve uma vez por dia, não a cada visita.
 const resolveMapRedirects = unstable_cache(resolveMapRedirectsSemCache, ["map-redirect"], { revalidate: 86400 });
 
-function linkSeguro(value: string | null): string | null {
-  if (!value) return null;
-  try {
-    const url = new URL(value);
-    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
-  } catch {
-    return null;
-  }
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const { categoria, slug } = await params;
+  const { data } = await getServico(categoria, slug);
+  if (!data) return { title: "Serviço" };
+  return { title: data.titulo, description: data.descricao_curta ?? undefined };
 }
 
 export default async function ServiceDetailPage({ params }: PageProps) {

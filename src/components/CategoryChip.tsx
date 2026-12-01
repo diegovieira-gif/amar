@@ -41,7 +41,7 @@ export default function CategoryChip({ nome, label, icone, cor_hex, active = fal
       }}
     >
       {icone && (
-        <span className="material-symbols-outlined text-base">
+        <span aria-hidden="true" className="material-symbols-outlined text-base">
           {icone}
         </span>
       )}

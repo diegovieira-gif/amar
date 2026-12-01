@@ -1,6 +1,11 @@
 import BottomNav from "@/components/BottomNav";
 import TopBar from "@/components/TopBar";
 
+export const metadata = {
+  title: "Ouvidoria",
+  description: "Fale com a Ouvidoria da Sermulher.",
+};
+
 export default function OuvidoriaPage() {
   return (
     <div className="relative flex min-h-screen flex-col bg-neutral-950">
