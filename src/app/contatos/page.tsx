@@ -1,5 +1,3 @@
-import BottomNav from "@/components/BottomNav";
-import TopBar from "@/components/TopBar";
 import { getContatos } from "@/lib/content";
 
 export const metadata = {
@@ -101,149 +99,142 @@ export default async function ContatosPage() {
   );
 
   return (
-    <div
-      className="relative flex min-h-screen flex-col overflow-x-hidden"
-      style={{ backgroundColor: "var(--bg-app)" }}
-    >
-      <TopBar />
-      <main className="relative flex flex-1 flex-col gap-8 pb-32 pt-24 px-4 overflow-y-auto w-full max-w-lg mx-auto">
-        <div className="flex flex-col gap-2">
-          <h1
-            className="text-3xl font-semibold"
+    <main className="relative flex flex-1 flex-col gap-8 pb-32 pt-24 px-4 overflow-y-auto w-full max-w-lg mx-auto">
+      <div className="flex flex-col gap-2">
+        <h1
+          className="text-3xl font-semibold"
+          style={{ color: "var(--text-primary)" }}
+        >
+          Rede de Apoio
+        </h1>
+        <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
+          Contatos importantes e de emergência para a sua proteção e
+          bem-estar.
+        </p>
+      </div>
+
+      <section className="flex flex-col gap-4">
+        <div className="flex items-center gap-2 px-1">
+          <span className="text-rose-700">
+            <IconShield />
+          </span>
+          <h2
+            className="text-lg font-bold"
             style={{ color: "var(--text-primary)" }}
           >
-            Rede de Apoio
-          </h1>
-          <p className="text-sm" style={{ color: "var(--text-secondary)" }}>
-            Contatos importantes e de emergência para a sua proteção e
-            bem-estar.
-          </p>
+            Emergência
+          </h2>
         </div>
 
-        <section className="flex flex-col gap-4">
-          <div className="flex items-center gap-2 px-1">
-            <span className="text-rose-700">
-              <IconShield />
-            </span>
-            <h2
-              className="text-lg font-bold"
-              style={{ color: "var(--text-primary)" }}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {allEmergencias.map((em) => (
+            <a
+              key={em.id}
+              href={`tel:${em.telefone}`}
+              className={`flex items-center justify-between gap-4 rounded-2xl px-5 py-5 shadow-[0_4px_20px_rgba(0,0,0,0.08)] transition-transform active:scale-95 border-b-4 ${em.isHot ? "border-rose-500/20" : "border-transparent"}`}
+              style={{ backgroundColor: "var(--bg-surface)" }}
             >
-              Emergência
-            </h2>
-          </div>
+              <div className="flex flex-col gap-1">
+                <h3 className="text-base font-bold text-rose-700">
+                  {em.nome || "Contato de emergência"}
+                </h3>
+                <p
+                  className="text-[11px] leading-tight"
+                  style={{ color: "var(--surface-text-secondary)" }}
+                >
+                  {em.descricao || "Sem descrição."}
+                </p>
+              </div>
+              <div className="flex flex-col items-center justify-center flex-shrink-0 bg-rose-50 text-rose-700 rounded-full w-14 h-14 shadow-sm border border-rose-100">
+                <span className="font-extrabold text-lg">
+                  {em.telefone || "-"}
+                </span>
+              </div>
+            </a>
+          ))}
+        </div>
+      </section>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {allEmergencias.map((em) => (
-              <a
-                key={em.id}
-                href={`tel:${em.telefone}`}
-                className={`flex items-center justify-between gap-4 rounded-2xl px-5 py-5 shadow-[0_4px_20px_rgba(0,0,0,0.08)] transition-transform active:scale-95 border-b-4 ${em.isHot ? "border-rose-500/20" : "border-transparent"}`}
+      <section className="flex flex-col gap-4 mt-4">
+        <div className="flex items-center gap-2 px-1">
+          <h2
+            className="text-lg font-bold"
+            style={{ color: "var(--text-primary)" }}
+          >
+            Outros Contatos Úteis
+          </h2>
+        </div>
+
+        <div className="flex flex-col gap-4">
+          {outrosContatos.length === 0 ? (
+            <p
+              className="text-sm text-center py-6 border border-dashed rounded-2xl"
+              style={{
+                borderColor: "var(--border-soft)",
+                color: "var(--text-muted)",
+              }}
+            >
+              {contatosRes.ok
+                ? "Nenhum contato adicional cadastrado no momento."
+                : "Não foi possível carregar os contatos da rede agora. Os números de emergência acima continuam disponíveis."}
+            </p>
+          ) : (
+            outrosContatos.map((contato) => (
+              <div
+                key={contato.id}
+                className="flex flex-col gap-3 rounded-2xl px-5 py-5 shadow-[0_4px_20px_rgba(0,0,0,0.08)]"
                 style={{ backgroundColor: "var(--bg-surface)" }}
               >
                 <div className="flex flex-col gap-1">
-                  <h3 className="text-base font-bold text-rose-700">
-                    {em.nome || "Contato de emergência"}
-                  </h3>
-                  <p
-                    className="text-[11px] leading-tight"
-                    style={{ color: "var(--surface-text-secondary)" }}
+                  <h3
+                    className="text-base font-semibold"
+                    style={{ color: "var(--surface-text-primary)" }}
                   >
-                    {em.descricao || "Sem descrição."}
-                  </p>
-                </div>
-                <div className="flex flex-col items-center justify-center flex-shrink-0 bg-rose-50 text-rose-700 rounded-full w-14 h-14 shadow-sm border border-rose-100">
-                  <span className="font-extrabold text-lg">
-                    {em.telefone || "-"}
-                  </span>
-                </div>
-              </a>
-            ))}
-          </div>
-        </section>
-
-        <section className="flex flex-col gap-4 mt-4">
-          <div className="flex items-center gap-2 px-1">
-            <h2
-              className="text-lg font-bold"
-              style={{ color: "var(--text-primary)" }}
-            >
-              Outros Contatos Úteis
-            </h2>
-          </div>
-
-          <div className="flex flex-col gap-4">
-            {outrosContatos.length === 0 ? (
-              <p
-                className="text-sm text-center py-6 border border-dashed rounded-2xl"
-                style={{
-                  borderColor: "var(--border-soft)",
-                  color: "var(--text-muted)",
-                }}
-              >
-                {contatosRes.ok
-                  ? "Nenhum contato adicional cadastrado no momento."
-                  : "Não foi possível carregar os contatos da rede agora. Os números de emergência acima continuam disponíveis."}
-              </p>
-            ) : (
-              outrosContatos.map((contato) => (
-                <div
-                  key={contato.id}
-                  className="flex flex-col gap-3 rounded-2xl px-5 py-5 shadow-[0_4px_20px_rgba(0,0,0,0.08)]"
-                  style={{ backgroundColor: "var(--bg-surface)" }}
-                >
-                  <div className="flex flex-col gap-1">
-                    <h3
-                      className="text-base font-semibold"
-                      style={{ color: "var(--surface-text-primary)" }}
+                    {contato.nome || "Não informado"}
+                  </h3>
+                  {contato.descricao && (
+                    <p
+                      className="text-sm"
+                      style={{ color: "var(--surface-text-secondary)" }}
                     >
-                      {contato.nome || "Não informado"}
-                    </h3>
-                    {contato.descricao && (
-                      <p
-                        className="text-sm"
-                        style={{ color: "var(--surface-text-secondary)" }}
-                      >
-                        {contato.descricao}
-                      </p>
-                    )}
-                  </div>
-
-                  <div className="flex flex-col gap-2 mt-2">
-                    {contato.telefone && (
-                      <a
-                        href={`tel:${contato.telefone}`}
-                        className="flex items-center gap-2 text-sm text-blue-700 font-medium w-fit"
-                      >
-                        <IconPhone />
-                        <span>{contato.telefone}</span>
-                      </a>
-                    )}
-
-                    {contato.endereco && (
-                      <div
-                        className="flex items-start gap-2 mt-1 text-sm pt-2 border-t"
-                        style={{
-                          borderColor: "var(--border-soft)",
-                          color: "var(--surface-text-secondary)",
-                        }}
-                      >
-                        <div className="mt-0.5">
-                          <IconMapPin />
-                        </div>
-                        <span className="leading-relaxed">
-                          {contato.endereco}
-                        </span>
-                      </div>
-                    )}
-                  </div>
+                      {contato.descricao}
+                    </p>
+                  )}
                 </div>
-              ))
-            )}
-          </div>
-        </section>
-      </main>
-      <BottomNav />
-    </div>
+
+                <div className="flex flex-col gap-2 mt-2">
+                  {contato.telefone && (
+                    <a
+                      href={`tel:${contato.telefone}`}
+                      className="flex items-center gap-2 text-sm text-blue-700 font-medium w-fit"
+                    >
+                      <IconPhone />
+                      <span>{contato.telefone}</span>
+                    </a>
+                  )}
+
+                  {contato.endereco && (
+                    <div
+                      className="flex items-start gap-2 mt-1 text-sm pt-2 border-t"
+                      style={{
+                        borderColor: "var(--border-soft)",
+                        color: "var(--surface-text-secondary)",
+                      }}
+                    >
+                      <div className="mt-0.5">
+                        <IconMapPin />
+                      </div>
+                      <span className="leading-relaxed">
+                        {contato.endereco}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+      </section>
+    </main>
   );
 }

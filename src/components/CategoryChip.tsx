@@ -1,11 +1,6 @@
-"use client";
-
-import React from "react";
-
 export type CategoryChipProps = {
   nome?: string;
-  label?: string; // Mantido para não quebrar o page.tsx atual
-
+  label?: string;
   icone?: string | null;
   cor_hex?: string | null;
   active?: boolean;
@@ -16,7 +11,7 @@ export default function CategoryChip({ nome, label, icone, cor_hex, active = fal
 
   return (
     <span
-      className="shrink-0 flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition"
+      className={`shrink-0 flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition ${active ? "" : "hover:bg-[var(--accent-hover)]"}`}
       style={
         active
           ? {
@@ -29,16 +24,6 @@ export default function CategoryChip({ nome, label, icone, cor_hex, active = fal
               color: 'var(--text-secondary)',
             }
       }
-      onMouseEnter={(e) => {
-        if (!active) {
-          e.currentTarget.style.backgroundColor = 'var(--accent-hover)';
-        }
-      }}
-      onMouseLeave={(e) => {
-        if (!active) {
-          e.currentTarget.style.backgroundColor = 'var(--accent-soft)';
-        }
-      }}
     >
       {icone && (
         <span aria-hidden="true" className="material-symbols-outlined text-base">

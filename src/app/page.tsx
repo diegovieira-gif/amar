@@ -1,6 +1,4 @@
-import BottomNav from "@/components/BottomNav";
 import Hero from "@/components/Hero";
-import TopBar from "@/components/TopBar";
 import { getCampanhas, getCategorias, getProjetos } from "@/lib/content";
 import Link from "next/link";
 import CategoryChip from "@/components/CategoryChip";
@@ -22,78 +20,74 @@ export default async function Home() {
   const projetos = projetosRes.data;
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-[var(--bg-app)]">
-      <TopBar />
-      <main className="relative flex flex-1 flex-col gap-6 pb-32 pt-20 px-4">
-        <Hero />
+    <main className="relative flex flex-1 flex-col gap-6 pb-32 pt-20 px-4">
+      <Hero />
 
-        {/* Campanhas em Destaque */}
-        <section className="mt-4">
-          <h2 className="text-xl font-bold mb-4 text-[var(--text-primary)]">
-            Campanhas em Destaque
-          </h2>
-          <HomeHighlightsCarousel campanhas={campanhas} />
-        </section>
+      {/* Campanhas em Destaque */}
+      <section className="mt-4">
+        <h2 className="text-xl font-bold mb-4 text-[var(--text-primary)]">
+          Campanhas em Destaque
+        </h2>
+        <HomeHighlightsCarousel campanhas={campanhas} />
+      </section>
 
-        {/* Projetos */}
-        {projetos.length > 0 && (
-          <section className="mt-2">
-            <h2 className="text-xl font-bold mb-4 text-[var(--text-primary)]">
-              Projetos
-            </h2>
-            <ProjetosCarousel projetos={projetos} />
-          </section>
-        )}
-
-        {/* Banner Instagram */}
+      {/* Projetos */}
+      {projetos.length > 0 && (
         <section className="mt-2">
-          <a
-            href="https://www.instagram.com/sermulheraju"
-            target="_blank"
-            rel="noopener noreferrer"
-            suppressHydrationWarning
-            className="flex items-center gap-4 rounded-3xl p-6 transition-all hover:scale-[1.02] shadow-[0_8px_30px_rgb(0,0,0,0.12)] bg-gradient-to-br from-[#833ab4] via-[#fd1d1d] to-[#fcb045] text-white no-underline"
-          >
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-md">
-              <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <rect x="2" y="2" width="20" height="20" rx="5" />
-                <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-                <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
-              </svg>
-            </div>
-            <div className="flex flex-1 flex-col gap-0.5">
-              <h3 className="text-base font-bold">Siga a SERMULHER</h3>
-              <p className="text-sm opacity-90 leading-tight">Fique por dentro de nossos projetos e ações.</p>
-            </div>
-            <div className="shrink-0">
-              <span aria-hidden="true" className="material-symbols-outlined">open_in_new</span>
-            </div>
-          </a>
-        </section>
-        
-        {/* Categorias */}
-        <section className="mt-2 mb-6">
           <h2 className="text-xl font-bold mb-4 text-[var(--text-primary)]">
-            Categorias
+            Projetos
           </h2>
-          <div className="flex flex-wrap gap-3">
-            {categorias.length > 0 ? (
-              categorias.map((cat) => (
-                <Link key={cat.id} href={`/servicos/${cat.slug || cat.id}`}>
-                  <CategoryChip label={cat.nome || "Categoria"} icone={cat.icone} />
-                </Link>
-              ))
-            ) : (
-              <p className="text-sm text-[var(--text-secondary)]">
-                {categoriasRes.ok
-                  ? "Nenhuma categoria disponível no momento."
-                  : "Não foi possível carregar as categorias agora. Tente novamente em alguns minutos."}
-              </p>
-            )}
-          </div>
+          <ProjetosCarousel projetos={projetos} />
         </section>
-      </main>
-      <BottomNav />
-    </div>
+      )}
+
+      {/* Banner Instagram */}
+      <section className="mt-2">
+        <a
+          href="https://www.instagram.com/sermulheraju"
+          target="_blank"
+          rel="noopener noreferrer"
+          suppressHydrationWarning
+          className="flex items-center gap-4 rounded-3xl p-6 transition-all hover:scale-[1.02] shadow-[0_8px_30px_rgb(0,0,0,0.12)] bg-gradient-to-br from-[#833ab4] via-[#fd1d1d] to-[#fcb045] text-white no-underline"
+        >
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 backdrop-blur-md">
+            <svg className="h-7 w-7" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+              <rect x="2" y="2" width="20" height="20" rx="5" />
+              <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+              <line x1="17.5" y1="6.5" x2="17.51" y2="6.5" />
+            </svg>
+          </div>
+          <div className="flex flex-1 flex-col gap-0.5">
+            <h3 className="text-base font-bold">Siga a SERMULHER</h3>
+            <p className="text-sm opacity-90 leading-tight">Fique por dentro de nossos projetos e ações.</p>
+          </div>
+          <div className="shrink-0">
+            <span aria-hidden="true" className="material-symbols-outlined">open_in_new</span>
+          </div>
+        </a>
+      </section>
+      
+      {/* Categorias */}
+      <section className="mt-2 mb-6">
+        <h2 className="text-xl font-bold mb-4 text-[var(--text-primary)]">
+          Categorias
+        </h2>
+        <div className="flex flex-wrap gap-3">
+          {categorias.length > 0 ? (
+            categorias.map((cat) => (
+              <Link key={cat.id} href={`/servicos/${cat.slug || cat.id}`}>
+                <CategoryChip label={cat.nome || "Categoria"} icone={cat.icone} />
+              </Link>
+            ))
+          ) : (
+            <p className="text-sm text-[var(--text-secondary)]">
+              {categoriasRes.ok
+                ? "Nenhuma categoria disponível no momento."
+                : "Não foi possível carregar as categorias agora. Tente novamente em alguns minutos."}
+            </p>
+          )}
+        </div>
+      </section>
+    </main>
   );
 }

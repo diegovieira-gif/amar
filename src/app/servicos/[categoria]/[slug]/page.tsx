@@ -1,25 +1,16 @@
-import BottomNav from "@/components/BottomNav";
-import TopBar from "@/components/TopBar";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { unstable_cache } from "next/cache";
 import Link from "next/link";
 import { getCategoria, getServico } from "@/lib/content";
 import { extractMapEmbedSrc, linkSeguro, parseMapUrl } from "@/lib/mapa";
+import { IconArrowLeft } from "@/components/icons";
 
 export const dynamic = 'force-dynamic';
 
 type PageProps = {
   params: Promise<{ categoria: string; slug: string }>;
 };
-
-function IconArrowLeft() {
-  return (
-    <svg aria-hidden className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <path d="m15 18-6-6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 // Segue redirecionamentos manualmente, validando o host de cada salto contra MAP_HOSTS,
 // com no máximo 5 saltos e um timeout total de 3 s.
@@ -63,21 +54,17 @@ export default async function ServiceDetailPage({ params }: PageProps) {
   if (!category || !service) {
     if (fetchFailed) {
       return (
-        <div className="relative flex min-h-screen flex-col" style={{ backgroundColor: 'var(--bg-app)' }}>
-          <TopBar />
-          <main className="relative flex flex-1 flex-col gap-6 pb-32 pt-24 px-4">
-            <Link href={`/servicos/${categoriaSlug}`} className="inline-flex w-fit items-center gap-2 transition" style={{ color: 'var(--text-secondary)' }}>
-              <IconArrowLeft />
-              <span className="text-sm font-medium">Voltar</span>
-            </Link>
-            <div className="flex flex-col gap-4 rounded-2xl border px-5 py-8 text-center" style={{ borderColor: 'var(--border-soft)', backgroundColor: 'var(--accent-soft)' }}>
-              <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                Não foi possível carregar este serviço agora. Tente novamente em alguns minutos.
-              </p>
-            </div>
-          </main>
-          <BottomNav />
-        </div>
+        <main className="relative flex flex-1 flex-col gap-6 pb-32 pt-24 px-4">
+          <Link href={`/servicos/${categoriaSlug}`} className="inline-flex w-fit items-center gap-2 transition" style={{ color: 'var(--text-secondary)' }}>
+            <IconArrowLeft />
+            <span className="text-sm font-medium">Voltar</span>
+          </Link>
+          <div className="flex flex-col gap-4 rounded-2xl border px-5 py-8 text-center" style={{ borderColor: 'var(--border-soft)', backgroundColor: 'var(--accent-soft)' }}>
+            <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+              Não foi possível carregar este serviço agora. Tente novamente em alguns minutos.
+            </p>
+          </div>
+        </main>
       );
     }
     notFound();
@@ -109,155 +96,151 @@ export default async function ServiceDetailPage({ params }: PageProps) {
   const linkAcao = linkSeguro(service.link_externo_acao);
 
   return (
-    <div className="relative flex min-h-screen flex-col" style={{ backgroundColor: 'var(--bg-app)' }}>
-      <TopBar />
-      <main className="relative flex flex-1 flex-col gap-6 pb-32 pt-24">
-        <Link 
-          href={`/servicos/${categoriaSlug}`} 
-          className="inline-flex w-fit items-center gap-2 transition hover:opacity-80" 
-          style={{ color: 'var(--text-secondary)' }}
-        >
-          <IconArrowLeft />
-          <span className="text-sm font-medium">Voltar</span>
-        </Link>
+    <main className="relative flex flex-1 flex-col gap-6 pb-32 pt-24">
+      <Link 
+        href={`/servicos/${categoriaSlug}`} 
+        className="inline-flex w-fit items-center gap-2 transition hover:opacity-80" 
+        style={{ color: 'var(--text-secondary)' }}
+      >
+        <IconArrowLeft />
+        <span className="text-sm font-medium">Voltar</span>
+      </Link>
 
-        <section className="relative overflow-hidden rounded-3xl px-6 pb-12 pt-10 shadow-[0_20px_80px_rgba(0,0,0,0.45)]" style={{ 
-          background: 'linear-gradient(to bottom, var(--gradient-start), var(--gradient-mid), var(--gradient-end))' 
-        }}>
-          <div className="pointer-events-none absolute inset-0 opacity-60">
-            <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.06),transparent_40%)]" />
-            <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, transparent, var(--gradient-overlay))' }} />
-          </div>
-          <div className="relative flex flex-col gap-3" style={{ color: 'var(--text-primary)' }}>
-            <span className="text-xs font-medium uppercase tracking-[0.3em]" style={{ color: 'var(--text-muted)' }}>
-              {catTitle}
-            </span>
-            <h1 className="text-2xl font-semibold leading-tight">{title}</h1>
-            <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
-              {desc}
-            </p>
-          </div>
-        </section>
-
-        <div className="flex flex-col gap-4 rounded-3xl px-6 py-6 shadow-[0_18px_60px_rgba(0,0,0,0.28)]" style={{ backgroundColor: 'var(--bg-surface)' }}>
-          <h2 className="text-lg font-semibold" style={{ color: 'var(--surface-text-primary)' }}>
-            Sobre este serviço
-          </h2>
-          <p className="text-sm leading-relaxed whitespace-pre-wrap" style={{ color: 'var(--surface-text-secondary)' }}>
-            {sobre}
+      <section className="relative overflow-hidden rounded-3xl px-6 pb-12 pt-10 shadow-[0_20px_80px_rgba(0,0,0,0.45)]" style={{ 
+        background: 'linear-gradient(to bottom, var(--gradient-start), var(--gradient-mid), var(--gradient-end))' 
+      }}>
+        <div className="pointer-events-none absolute inset-0 opacity-60">
+          <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.06),transparent_40%)]" />
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(to bottom, transparent, var(--gradient-overlay))' }} />
+        </div>
+        <div className="relative flex flex-col gap-3" style={{ color: 'var(--text-primary)' }}>
+          <span className="text-xs font-medium uppercase tracking-[0.3em]" style={{ color: 'var(--text-muted)' }}>
+            {catTitle}
+          </span>
+          <h1 className="text-2xl font-semibold leading-tight">{title}</h1>
+          <p className="text-sm leading-relaxed" style={{ color: 'var(--text-secondary)' }}>
+            {desc}
           </p>
         </div>
+      </section>
 
-        <div className="flex flex-col gap-4 rounded-3xl px-6 py-6 shadow-[0_18px_60px_rgba(0,0,0,0.28)]" style={{ backgroundColor: 'var(--bg-surface)' }}>
-          <h2 className="text-lg font-semibold" style={{ color: 'var(--surface-text-primary)' }}>
-            Documentos Necessários
-          </h2>
-          <p className="text-sm leading-relaxed" style={{ color: 'var(--surface-text-secondary)' }}>
-            {documentos}
-          </p>
-        </div>
+      <div className="flex flex-col gap-4 rounded-3xl px-6 py-6 shadow-[0_18px_60px_rgba(0,0,0,0.28)]" style={{ backgroundColor: 'var(--bg-surface)' }}>
+        <h2 className="text-lg font-semibold" style={{ color: 'var(--surface-text-primary)' }}>
+          Sobre este serviço
+        </h2>
+        <p className="text-sm leading-relaxed whitespace-pre-wrap" style={{ color: 'var(--surface-text-secondary)' }}>
+          {sobre}
+        </p>
+      </div>
 
-        <div className="flex flex-col gap-4 rounded-3xl px-6 py-6 shadow-[0_18px_60px_rgba(0,0,0,0.28)]" style={{ backgroundColor: 'var(--bg-surface)' }}>
-          <h2 className="text-lg font-semibold" style={{ color: 'var(--surface-text-primary)' }}>
-            Horário de Atendimento
-          </h2>
-          <p className="text-sm leading-relaxed" style={{ color: 'var(--surface-text-secondary)' }}>
-            {horario}
-          </p>
-        </div>
+      <div className="flex flex-col gap-4 rounded-3xl px-6 py-6 shadow-[0_18px_60px_rgba(0,0,0,0.28)]" style={{ backgroundColor: 'var(--bg-surface)' }}>
+        <h2 className="text-lg font-semibold" style={{ color: 'var(--surface-text-primary)' }}>
+          Documentos Necessários
+        </h2>
+        <p className="text-sm leading-relaxed" style={{ color: 'var(--surface-text-secondary)' }}>
+          {documentos}
+        </p>
+      </div>
 
-        <div className="flex flex-col gap-4 rounded-3xl px-6 py-6 shadow-[0_18px_60px_rgba(0,0,0,0.28)]" style={{ backgroundColor: 'var(--bg-surface)' }}>
-          <h2 className="text-lg font-semibold" style={{ color: 'var(--surface-text-primary)' }}>
-            Endereço
-          </h2>
-          {(() => {
-            if (embedSrc) {
-              return (
-                <div className="w-full overflow-hidden rounded-2xl">
-                  <iframe
-                    src={embedSrc}
-                    title="Mapa"
-                    className="block h-[250px] w-full border-0"
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    allowFullScreen
-                  />
-                </div>
-              );
-            }
+      <div className="flex flex-col gap-4 rounded-3xl px-6 py-6 shadow-[0_18px_60px_rgba(0,0,0,0.28)]" style={{ backgroundColor: 'var(--bg-surface)' }}>
+        <h2 className="text-lg font-semibold" style={{ color: 'var(--surface-text-primary)' }}>
+          Horário de Atendimento
+        </h2>
+        <p className="text-sm leading-relaxed" style={{ color: 'var(--surface-text-secondary)' }}>
+          {horario}
+        </p>
+      </div>
 
-            if (enderecoRaw.includes('<iframe')) {
-              return (
-                <p className="text-sm leading-relaxed" style={{ color: 'var(--surface-text-secondary)' }}>
-                  Endereço não informado.
-                </p>
-              );
-            }
+      <div className="flex flex-col gap-4 rounded-3xl px-6 py-6 shadow-[0_18px_60px_rgba(0,0,0,0.28)]" style={{ backgroundColor: 'var(--bg-surface)' }}>
+        <h2 className="text-lg font-semibold" style={{ color: 'var(--surface-text-primary)' }}>
+          Endereço
+        </h2>
+        {(() => {
+          if (embedSrc) {
+            return (
+              <div className="w-full overflow-hidden rounded-2xl">
+                <iframe
+                  src={embedSrc}
+                  title="Mapa"
+                  className="block h-[250px] w-full border-0"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                />
+              </div>
+            );
+          }
 
-            if (linkOriginal) {
-              // Tentativa de extrair um termo de busca amigável do link para o embed
-              // O Google Maps Embed não aceita bem links curtos (maps.app.goo.gl)
-              // mas aceita termos de busca ou coordenadas.
-              return (
-                <div className="flex flex-col gap-3">
-                  <div className="relative w-full overflow-hidden rounded-2xl border shadow-sm" style={{ borderColor: 'var(--border-soft)', backgroundColor: 'var(--bg-app)' }}>
-                    <iframe 
-                      width="100%" 
-                      height="220" 
-                      style={{ border: 0, display: 'block' }}
-                      src={`https://maps.google.com/maps?q=${encodeURIComponent(endereco)}&output=embed`}
-                      allowFullScreen
-                      title="Mapa"
-                    />
-                  </div>
-                  <a
-                    href={linkOriginal}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex items-center justify-center gap-2 rounded-2xl py-4 text-sm font-bold transition-all active:scale-[0.98] shadow-sm"
-                    style={{ 
-                      backgroundColor: 'var(--accent-soft)',
-                      color: 'var(--text-primary)',
-                      border: '1px solid var(--border-soft)'
-                    }}
-                  >
-                    <div className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-50 text-rose-600 shadow-sm border border-rose-100">
-                      <svg aria-hidden className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
-                        <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
-                        <circle cx="12" cy="10" r="3" />
-                      </svg>
-                    </div>
-                    <span>Como chegar</span>
-                  </a>
-                </div>
-              );
-            }
-
+          if (enderecoRaw.includes('<iframe')) {
             return (
               <p className="text-sm leading-relaxed" style={{ color: 'var(--surface-text-secondary)' }}>
-                {endereco}
+                Endereço não informado.
               </p>
             );
-          })()}
-        </div>
+          }
 
-        {linkAcao && (
-          <a
-            href={linkAcao}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-center w-full rounded-full px-6 py-4 text-base font-semibold shadow-lg transition hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-            style={{
-              backgroundColor: 'var(--button-primary-bg)',
-              color: 'var(--button-primary-text)',
-              outlineColor: 'var(--button-primary-bg)'
-            }}
-          >
-            Continuar
-          </a>
-        )}
-      </main>
-      <BottomNav />
-    </div>
+          if (linkOriginal) {
+            // Tentativa de extrair um termo de busca amigável do link para o embed
+            // O Google Maps Embed não aceita bem links curtos (maps.app.goo.gl)
+            // mas aceita termos de busca ou coordenadas.
+            return (
+              <div className="flex flex-col gap-3">
+                <div className="relative w-full overflow-hidden rounded-2xl border shadow-sm" style={{ borderColor: 'var(--border-soft)', backgroundColor: 'var(--bg-app)' }}>
+                  <iframe 
+                    width="100%" 
+                    height="220" 
+                    style={{ border: 0, display: 'block' }}
+                    src={`https://maps.google.com/maps?q=${encodeURIComponent(endereco)}&output=embed`}
+                    allowFullScreen
+                    title="Mapa"
+                  />
+                </div>
+                <a
+                  href={linkOriginal}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center justify-center gap-2 rounded-2xl py-4 text-sm font-bold transition-all active:scale-[0.98] shadow-sm"
+                  style={{ 
+                    backgroundColor: 'var(--accent-soft)',
+                    color: 'var(--text-primary)',
+                    border: '1px solid var(--border-soft)'
+                  }}
+                >
+                  <div className="flex h-8 w-8 items-center justify-center rounded-full bg-rose-50 text-rose-600 shadow-sm border border-rose-100">
+                    <svg aria-hidden className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                      <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
+                      <circle cx="12" cy="10" r="3" />
+                    </svg>
+                  </div>
+                  <span>Como chegar</span>
+                </a>
+              </div>
+            );
+          }
+
+          return (
+            <p className="text-sm leading-relaxed" style={{ color: 'var(--surface-text-secondary)' }}>
+              {endereco}
+            </p>
+          );
+        })()}
+      </div>
+
+      {linkAcao && (
+        <a
+          href={linkAcao}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-center justify-center w-full rounded-full px-6 py-4 text-base font-semibold shadow-lg transition hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+          style={{
+            backgroundColor: 'var(--button-primary-bg)',
+            color: 'var(--button-primary-text)',
+            outlineColor: 'var(--button-primary-bg)'
+          }}
+        >
+          Continuar
+        </a>
+      )}
+    </main>
   );
 }

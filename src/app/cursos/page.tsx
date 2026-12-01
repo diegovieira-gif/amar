@@ -1,5 +1,3 @@
-import BottomNav from "@/components/BottomNav";
-import TopBar from "@/components/TopBar";
 import { getCursos } from "@/lib/content";
 
 export const metadata = {
@@ -73,111 +71,107 @@ export default async function CursosPage() {
   };
 
   return (
-    <div className="relative flex min-h-screen flex-col" style={{ backgroundColor: 'var(--bg-app)' }}>
-      <TopBar />
-      <main className="relative flex flex-1 flex-col gap-6 pb-32 pt-24 px-4 overflow-y-auto w-full max-w-lg mx-auto">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-3xl font-semibold" style={{ color: 'var(--text-primary)' }}>
-            Cursos e Eventos
-          </h1>
-          <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-            Acompanhe as oficinas, palestras e cursos de capacitação disponíveis.
-          </p>
-        </div>
+    <main className="relative flex flex-1 flex-col gap-6 pb-32 pt-24 px-4 overflow-y-auto w-full max-w-lg mx-auto">
+      <div className="flex flex-col gap-2">
+        <h1 className="text-3xl font-semibold" style={{ color: 'var(--text-primary)' }}>
+          Cursos e Eventos
+        </h1>
+        <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
+          Acompanhe as oficinas, palestras e cursos de capacitação disponíveis.
+        </p>
+      </div>
 
-        <div className="flex flex-col gap-4">
-          {cursos.length === 0 ? (
-            <div className="flex flex-col items-center justify-center p-8 text-center rounded-2xl border border-dashed border-gray-300 mt-8">
-              <span className="text-gray-400 mb-2">
-                <IconCalendar />
-              </span>
-              <p className="text-gray-500 text-sm">
-                {cursosRes.ok
-                  ? "Nenhum curso disponível no momento."
-                  : "Não foi possível carregar os cursos agora. Tente novamente em alguns minutos."}
-              </p>
-            </div>
-          ) : (
-            cursos.map((curso) => (
-              <div
-                key={curso.id}
-                className={`flex flex-col gap-4 rounded-2xl px-5 py-5 shadow-[0_4px_20px_rgba(0,0,0,0.08)] relative overflow-hidden transition-all ${
-                  curso.status_curso === 'concluido' ? 'opacity-70 grayscale-[0.5]' : ''
-                }`}
-                style={{ backgroundColor: 'var(--bg-surface)' }}
-              >
-                {/* Badge de Status */}
-                {curso.status_curso === 'concluido' ? (
-                  <div className="absolute top-4 right-4 bg-gray-200 text-gray-700 text-[10px] uppercase tracking-wider font-bold px-3 py-1 rounded-full">
-                    Concluído
-                  </div>
-                ) : (
-                  <div className="absolute top-4 right-4 bg-green-100 text-green-700 text-[10px] uppercase tracking-wider font-bold px-3 py-1 rounded-full">
-                    Disponível
+      <div className="flex flex-col gap-4">
+        {cursos.length === 0 ? (
+          <div className="flex flex-col items-center justify-center p-8 text-center rounded-2xl border border-dashed border-gray-300 mt-8">
+            <span className="text-gray-400 mb-2">
+              <IconCalendar />
+            </span>
+            <p className="text-gray-500 text-sm">
+              {cursosRes.ok
+                ? "Nenhum curso disponível no momento."
+                : "Não foi possível carregar os cursos agora. Tente novamente em alguns minutos."}
+            </p>
+          </div>
+        ) : (
+          cursos.map((curso) => (
+            <div
+              key={curso.id}
+              className={`flex flex-col gap-4 rounded-2xl px-5 py-5 shadow-[0_4px_20px_rgba(0,0,0,0.08)] relative overflow-hidden transition-all ${
+                curso.status_curso === 'concluido' ? 'opacity-70 grayscale-[0.5]' : ''
+              }`}
+              style={{ backgroundColor: 'var(--bg-surface)' }}
+            >
+              {/* Badge de Status */}
+              {curso.status_curso === 'concluido' ? (
+                <div className="absolute top-4 right-4 bg-gray-200 text-gray-700 text-[10px] uppercase tracking-wider font-bold px-3 py-1 rounded-full">
+                  Concluído
+                </div>
+              ) : (
+                <div className="absolute top-4 right-4 bg-green-100 text-green-700 text-[10px] uppercase tracking-wider font-bold px-3 py-1 rounded-full">
+                  Disponível
+                </div>
+              )}
+
+              <div className="flex flex-col gap-2 pr-20">
+                <h3 className="text-lg font-semibold leading-snug" style={{ color: 'var(--surface-text-primary)' }}>
+                  {curso.titulo || "Curso sem Título"}
+                </h3>
+                <p className="text-sm leading-relaxed" style={{ color: 'var(--surface-text-secondary)' }}>
+                  {curso.descricao || ""}
+                </p>
+              </div>
+
+              <div className="flex flex-col gap-2 text-sm mt-2">
+                <div className="flex items-center gap-3" style={{ color: 'var(--surface-text-secondary)' }}>
+                  <div className="opacity-70"><IconCalendar /></div>
+                  <span>{formatarData(curso.data) || "A definir"}</span>
+                </div>
+                <div className="flex items-center gap-3" style={{ color: 'var(--surface-text-secondary)' }}>
+                  <div className="opacity-70"><IconClock /></div>
+                  <span>{curso.horario || "A definir"}</span>
+                </div>
+                <div className="flex items-center gap-3" style={{ color: 'var(--surface-text-secondary)' }}>
+                  <div className="opacity-70"><IconMapPin /></div>
+                  <span>{curso.local || "A definir"}</span>
+                </div>
+                <div className="flex items-center gap-3" style={{ color: 'var(--surface-text-secondary)' }}>
+                  <div className="opacity-70"><IconUsers /></div>
+                  <span>{curso.vagas ? `${curso.vagas} vagas` : "Vagas ilimitadas"}</span>
+                </div>
+                {curso.requisitos && (
+                  <div className="flex items-start gap-3 mt-1" style={{ color: 'var(--surface-text-secondary)' }}>
+                    <div className="opacity-70 mt-0.5"><IconChecklist /></div>
+                    <span className="flex-1 whitespace-pre-wrap leading-relaxed">{curso.requisitos}</span>
                   </div>
                 )}
-
-                <div className="flex flex-col gap-2 pr-20">
-                  <h3 className="text-lg font-semibold leading-snug" style={{ color: 'var(--surface-text-primary)' }}>
-                    {curso.titulo || "Curso sem Título"}
-                  </h3>
-                  <p className="text-sm leading-relaxed" style={{ color: 'var(--surface-text-secondary)' }}>
-                    {curso.descricao || ""}
-                  </p>
-                </div>
-
-                <div className="flex flex-col gap-2 text-sm mt-2">
-                  <div className="flex items-center gap-3" style={{ color: 'var(--surface-text-secondary)' }}>
-                    <div className="opacity-70"><IconCalendar /></div>
-                    <span>{formatarData(curso.data) || "A definir"}</span>
-                  </div>
-                  <div className="flex items-center gap-3" style={{ color: 'var(--surface-text-secondary)' }}>
-                    <div className="opacity-70"><IconClock /></div>
-                    <span>{curso.horario || "A definir"}</span>
-                  </div>
-                  <div className="flex items-center gap-3" style={{ color: 'var(--surface-text-secondary)' }}>
-                    <div className="opacity-70"><IconMapPin /></div>
-                    <span>{curso.local || "A definir"}</span>
-                  </div>
-                  <div className="flex items-center gap-3" style={{ color: 'var(--surface-text-secondary)' }}>
-                    <div className="opacity-70"><IconUsers /></div>
-                    <span>{curso.vagas ? `${curso.vagas} vagas` : "Vagas ilimitadas"}</span>
-                  </div>
-                  {curso.requisitos && (
-                    <div className="flex items-start gap-3 mt-1" style={{ color: 'var(--surface-text-secondary)' }}>
-                      <div className="opacity-70 mt-0.5"><IconChecklist /></div>
-                      <span className="flex-1 whitespace-pre-wrap leading-relaxed">{curso.requisitos}</span>
-                    </div>
-                  )}
-                </div>
-
-                {/* Botão de Inscrição */}
-                {curso.status_curso !== 'concluido' && curso.link?.startsWith('http') ? (
-                  <a
-                    href={curso.link}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-2 w-full inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition-all shadow-[0_4px_12px_rgba(165,0,224,0.15)] hover:shadow-[0_6px_16px_rgba(165,0,224,0.25)] hover:brightness-110 text-center cursor-pointer"
-                    style={{
-                      backgroundColor: 'var(--button-primary-bg)',
-                    }}
-                  >
-                    Inscrever
-                  </a>
-                ) : curso.status_curso === 'concluido' ? (
-                  <button
-                    disabled
-                    className="mt-2 w-full inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-500 bg-gray-100 dark:bg-gray-800 dark:text-gray-400 cursor-not-allowed text-center border border-gray-200 dark:border-gray-700"
-                  >
-                    Concluído
-                  </button>
-                ) : null}
               </div>
-            ))
-          )}
-        </div>
-      </main>
-      <BottomNav />
-    </div>
+
+              {/* Botão de Inscrição */}
+              {curso.status_curso !== 'concluido' && curso.link?.startsWith('http') ? (
+                <a
+                  href={curso.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-2 w-full inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition-all shadow-[0_4px_12px_rgba(165,0,224,0.15)] hover:shadow-[0_6px_16px_rgba(165,0,224,0.25)] hover:brightness-110 text-center cursor-pointer"
+                  style={{
+                    backgroundColor: 'var(--button-primary-bg)',
+                  }}
+                >
+                  Inscrever
+                </a>
+              ) : curso.status_curso === 'concluido' ? (
+                <button
+                  disabled
+                  className="mt-2 w-full inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-500 bg-gray-100 dark:bg-gray-800 dark:text-gray-400 cursor-not-allowed text-center border border-gray-200 dark:border-gray-700"
+                >
+                  Concluído
+                </button>
+              ) : null}
+            </div>
+          ))
+        )}
+      </div>
+    </main>
   );
 }

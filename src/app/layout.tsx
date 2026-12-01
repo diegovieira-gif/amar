@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Providers } from "./providers";
+import TopBar from "@/components/TopBar";
+import BottomNav from "@/components/BottomNav";
 import { THEME_INIT_SCRIPT } from "@/context/theme-context";
 import { SITE_URL } from "@/lib/site";
 
@@ -44,7 +46,9 @@ export default function RootLayout({
         <Providers>
           <div className="min-h-screen" style={{ backgroundColor: 'var(--bg-app)', color: 'var(--text-primary)' }}>
             <div className="mx-auto flex min-h-screen w-full max-w-lg flex-col px-4">
+              <TopBar />
               {children}
+              <BottomNav />
             </div>
           </div>
         </Providers>
