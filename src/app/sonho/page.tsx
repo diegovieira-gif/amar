@@ -1,12 +1,15 @@
 "use client";
 
 import React, { useState, useRef, useEffect } from "react";
+import Link from "next/link";
 import TopBar from "@/components/TopBar";
 import BottomNav from "@/components/BottomNav";
 
+const MAX_SEGUNDOS = 60;
+
 export default function SonhoPage() {
-  const [isRecording, setIsRecording] = useState(false);
   const [audioBlob, setAudioBlob] = useState<Blob | null>(null);
+  const [consentimento, setConsentimento] = useState(false);
   const [timeLeft, setTimeLeft] = useState(60);
   const [step, setStep] = useState<"intro" | "recording" | "form" | "success">("intro");
   const [loading, setLoading] = useState(false);
@@ -47,18 +50,16 @@ export default function SonhoPage() {
       };
 
       mediaRecorder.start();
-      setIsRecording(true);
       setStep("recording");
-      setTimeLeft(60);
+      setTimeLeft(MAX_SEGUNDOS);
 
+      // Contagem fora do updater do setState; a parada usa o estado do próprio MediaRecorder,
+      // assim o limite de 60 s funciona mesmo dentro do closure do intervalo.
+      let restante = MAX_SEGUNDOS;
       timerRef.current = setInterval(() => {
-        setTimeLeft((prev) => {
-          if (prev <= 1) {
-            stopRecording();
-            return 0;
-          }
-          return prev - 1;
-        });
+        restante -= 1;
+        setTimeLeft(Math.max(restante, 0));
+        if (restante <= 0) stopRecording();
       }, 1000);
     } catch (err) {
       console.error("Erro ao acessar microfone:", err);
@@ -67,10 +68,13 @@ export default function SonhoPage() {
   };
 
   const stopRecording = () => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
-      setIsRecording(false);
-      if (timerRef.current) clearInterval(timerRef.current);
+    if (timerRef.current) {
+      clearInterval(timerRef.current);
+      timerRef.current = null;
+    }
+    const recorder = mediaRecorderRef.current;
+    if (recorder && recorder.state === "recording") {
+      recorder.stop();
     }
   };
 
@@ -81,7 +85,7 @@ export default function SonhoPage() {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!audioBlob) return;
+    if (!audioBlob || !consentimento) return;
 
     setLoading(true);
     try {
@@ -91,6 +95,7 @@ export default function SonhoPage() {
       apiFormData.append("nome", formData.nome);
       apiFormData.append("telefone", formData.telefone);
       apiFormData.append("cpf", formData.cpf);
+      apiFormData.append("consentimento", "sim");
 
       const response = await fetch("/api/sonho", {
         method: "POST",
@@ -127,7 +132,9 @@ export default function SonhoPage() {
               </p>
             </div>
             <button
+              type="button"
               onClick={startRecording}
+              aria-label="Começar a gravar"
               className="mt-4 flex h-20 w-20 items-center justify-center rounded-full bg-rose-500 text-white shadow-lg shadow-rose-200 transition-transform hover:scale-110 active:scale-95"
             >
               <span className="material-symbols-outlined text-4xl">mic</span>
@@ -168,10 +175,13 @@ export default function SonhoPage() {
 
             <form onSubmit={handleSubmit} className="flex flex-col gap-4">
               <div className="space-y-1.5">
-                <label className="text-sm font-semibold ml-1 text-[var(--text-secondary)]">Nome Completo</label>
+                <label htmlFor="sonho-nome" className="text-sm font-semibold ml-1 text-[var(--text-secondary)]">Nome Completo</label>
                 <input
                   required
+                  id="sonho-nome"
                   name="nome"
+                  autoComplete="name"
+                  maxLength={120}
                   value={formData.nome}
                   onChange={handleInputChange}
                   className="w-full rounded-2xl border bg-white/50 px-5 py-4 outline-none focus:ring-2 focus:ring-rose-500/20 transition-all border-[var(--border-soft)]"
@@ -180,10 +190,15 @@ export default function SonhoPage() {
               </div>
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-1.5">
-                  <label className="text-sm font-semibold ml-1 text-[var(--text-secondary)]">Telefone</label>
+                  <label htmlFor="sonho-telefone" className="text-sm font-semibold ml-1 text-[var(--text-secondary)]">Telefone</label>
                   <input
                     required
+                    id="sonho-telefone"
                     name="telefone"
+                    type="tel"
+                    inputMode="tel"
+                    autoComplete="tel"
+                    maxLength={20}
                     value={formData.telefone}
                     onChange={handleInputChange}
                     className="w-full rounded-2xl border bg-white/50 px-5 py-4 outline-none focus:ring-2 focus:ring-rose-500/20 transition-all border-[var(--border-soft)]"
@@ -191,10 +206,13 @@ export default function SonhoPage() {
                   />
                 </div>
                 <div className="space-y-1.5">
-                  <label className="text-sm font-semibold ml-1 text-[var(--text-secondary)]">CPF</label>
+                  <label htmlFor="sonho-cpf" className="text-sm font-semibold ml-1 text-[var(--text-secondary)]">CPF</label>
                   <input
                     required
+                    id="sonho-cpf"
                     name="cpf"
+                    inputMode="numeric"
+                    maxLength={14}
                     value={formData.cpf}
                     onChange={handleInputChange}
                     className="w-full rounded-2xl border bg-white/50 px-5 py-4 outline-none focus:ring-2 focus:ring-rose-500/20 transition-all border-[var(--border-soft)]"
@@ -202,10 +220,29 @@ export default function SonhoPage() {
                   />
                 </div>
               </div>
-              
+
+              <div className="flex items-start gap-3 rounded-2xl border border-[var(--border-soft)] px-4 py-3">
+                <input
+                  id="sonho-consentimento"
+                  type="checkbox"
+                  required
+                  checked={consentimento}
+                  onChange={(e) => setConsentimento(e.target.checked)}
+                  className="mt-1 h-5 w-5 flex-none accent-rose-500"
+                />
+                <label htmlFor="sonho-consentimento" className="text-sm leading-relaxed text-[var(--text-secondary)]">
+                  Autorizo a Sermulher a guardar meu áudio, nome, telefone e CPF para entrar em contato comigo
+                  sobre o meu sonho, conforme os{" "}
+                  <Link href="/menu/termos-privacidade" className="font-semibold underline">
+                    Termos e Privacidade
+                  </Link>
+                  . Posso pedir a exclusão dos meus dados a qualquer momento.
+                </label>
+              </div>
+
               <button
                 type="submit"
-                disabled={loading}
+                disabled={loading || !consentimento}
                 className="mt-4 flex h-16 items-center justify-center rounded-2xl bg-rose-500 font-bold text-white shadow-lg shadow-rose-200 transition-all disabled:opacity-50 active:scale-95"
               >
                 {loading ? (
@@ -234,12 +271,12 @@ export default function SonhoPage() {
               <h2 className="text-3xl font-bold text-[var(--text-primary)]">Sonho Enviado!</h2>
               <p className="text-[var(--text-secondary)]">Obrigada por compartilhar sua história conosco. Juntas somos mais fortes.</p>
             </div>
-            <button
-              onClick={() => window.location.href = "/"}
+            <Link
+              href="/"
               className="mt-4 rounded-full bg-slate-100 px-8 py-3 font-semibold text-slate-900 transition-colors hover:bg-slate-200"
             >
               Voltar ao Início
-            </button>
+            </Link>
           </div>
         )}
       </main>

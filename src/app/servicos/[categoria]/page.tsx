@@ -23,10 +23,11 @@ export default async function CategoryServicesPage({ params }: PageProps) {
 
   let category = null;
   let services: any[] = [];
-  let debugError = "";
+  let fetchFailed = false;
+  const slugParam = encodeURIComponent(categoriaSlug);
 
   try {
-    const catUrl = `${process.env.NEXT_PUBLIC_DIRECTUS_URL}/items/amar_categorias?filter[slug][_eq]=${categoriaSlug}&limit=1`;
+    const catUrl = `${process.env.NEXT_PUBLIC_DIRECTUS_URL}/items/amar_categorias?filter[slug][_eq]=${slugParam}&limit=1`;
     const catRes = await fetch(catUrl, {
       headers: { Authorization: `Bearer ${process.env.DIRECTUS_TOKEN}` },
     });
@@ -35,12 +36,12 @@ export default async function CategoryServicesPage({ params }: PageProps) {
     category = catData.data?.[0] || null;
   } catch (error) {
     console.error("Error fetching category:", error);
-    debugError = String((error as any).message || error);
+    fetchFailed = true;
   }
 
   if (category) {
     try {
-      const srvUrl = `${process.env.NEXT_PUBLIC_DIRECTUS_URL}/items/amar_servicos?filter[categoria_id][slug][_eq]=${categoriaSlug}&filter[status][_eq]=published&fields=*`;
+      const srvUrl = `${process.env.NEXT_PUBLIC_DIRECTUS_URL}/items/amar_servicos?filter[categoria_id][slug][_eq]=${slugParam}&filter[status][_eq]=published&fields=*`;
       const srvRes = await fetch(srvUrl, {
         headers: { Authorization: `Bearer ${process.env.DIRECTUS_TOKEN}` },
       });
@@ -49,7 +50,6 @@ export default async function CategoryServicesPage({ params }: PageProps) {
       services = srvData.data || [];
     } catch (error) {
       console.error("Error fetching services:", error);
-      debugError = String((error as any).message || error);
     }
   }
 
@@ -64,15 +64,10 @@ export default async function CategoryServicesPage({ params }: PageProps) {
           </Link>
           <div className="flex flex-col gap-4 rounded-2xl border px-5 py-8 text-center" style={{ borderColor: 'var(--border-soft)', backgroundColor: 'var(--accent-soft)' }}>
             <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-              Categoria não encontrada.
+              {fetchFailed
+                ? "Não foi possível carregar esta categoria agora. Tente novamente em alguns minutos."
+                : "Categoria não encontrada."}
             </p>
-            {debugError && (
-              <div className="mt-4 text-left text-xs text-red-500 bg-red-100 p-4 rounded-lg overflow-auto">
-                <p><strong>Erro Técnico:</strong> {debugError}</p>
-                <p><strong>URL Directus:</strong> {process.env.NEXT_PUBLIC_DIRECTUS_URL || 'AUSENTE'}</p>
-                <p><strong>Token:</strong> {process.env.DIRECTUS_TOKEN ? 'PRESENTE' : 'AUSENTE'}</p>
-              </div>
-            )}
           </div>
         </main>
         <BottomNav />

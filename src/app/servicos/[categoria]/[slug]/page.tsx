@@ -18,15 +18,37 @@ function IconArrowLeft() {
   );
 }
 
+// Hosts aceitos para links e embeds de mapa vindos do CMS
+const MAP_HOSTS = ["maps.app.goo.gl", "goo.gl", "google.com", "www.google.com", "maps.google.com"];
+
+function parseMapUrl(value: string): URL | null {
+  try {
+    const url = new URL(value);
+    if (url.protocol !== "https:" && url.protocol !== "http:") return null;
+    return MAP_HOSTS.includes(url.hostname) ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+// Extrai apenas o src de um <iframe> do Google Maps colado no CMS (o HTML em si nunca é renderizado)
+function extractMapEmbedSrc(html: string): string | null {
+  const match = html.match(/<iframe[^>]*\ssrc=["']([^"']+)["']/i);
+  if (!match) return null;
+  const url = parseMapUrl(match[1]);
+  if (!url || url.protocol !== "https:" || !url.pathname.startsWith("/maps")) return null;
+  return url.toString();
+}
+
 export default async function ServiceDetailPage({ params }: PageProps) {
   const { categoria: categoriaSlug, slug: serviceSlug } = await params;
 
   let category = null;
   let service = null;
-  let debugError = "";
+  let fetchFailed = false;
 
   try {
-    const catUrl = `${process.env.NEXT_PUBLIC_DIRECTUS_URL}/items/amar_categorias?filter[slug][_eq]=${categoriaSlug}&limit=1`;
+    const catUrl = `${process.env.NEXT_PUBLIC_DIRECTUS_URL}/items/amar_categorias?filter[slug][_eq]=${encodeURIComponent(categoriaSlug)}&limit=1`;
     const catRes = await fetch(catUrl, {
       headers: { Authorization: `Bearer ${process.env.DIRECTUS_TOKEN}` },
     });
@@ -35,7 +57,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
     category = catData.data?.[0] || null;
 
     if (category) {
-      const srvUrl = `${process.env.NEXT_PUBLIC_DIRECTUS_URL}/items/amar_servicos?filter[slug][_eq]=${serviceSlug}&filter[status][_eq]=published&fields=*&limit=1`;
+      const srvUrl = `${process.env.NEXT_PUBLIC_DIRECTUS_URL}/items/amar_servicos?filter[slug][_eq]=${encodeURIComponent(serviceSlug)}&filter[status][_eq]=published&fields=*&limit=1`;
       const srvRes = await fetch(srvUrl, {
         headers: { Authorization: `Bearer ${process.env.DIRECTUS_TOKEN}` },
       });
@@ -45,11 +67,11 @@ export default async function ServiceDetailPage({ params }: PageProps) {
     }
   } catch (error) {
     console.error("Error fetching service details:", error);
-    debugError = String((error as any).message || error);
+    fetchFailed = true;
   }
 
   if (!category || !service) {
-    if (debugError) {
+    if (fetchFailed) {
       return (
         <div className="relative flex min-h-screen flex-col" style={{ backgroundColor: 'var(--bg-app)' }}>
           <TopBar />
@@ -60,13 +82,8 @@ export default async function ServiceDetailPage({ params }: PageProps) {
             </Link>
             <div className="flex flex-col gap-4 rounded-2xl border px-5 py-8 text-center" style={{ borderColor: 'var(--border-soft)', backgroundColor: 'var(--accent-soft)' }}>
               <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>
-                Serviço não encontrado.
+                Não foi possível carregar este serviço agora. Tente novamente em alguns minutos.
               </p>
-              <div className="mt-4 text-left text-xs text-red-500 bg-red-100 p-4 rounded-lg overflow-auto">
-                <p><strong>Erro Técnico:</strong> {debugError}</p>
-                <p><strong>URL Directus:</strong> {process.env.NEXT_PUBLIC_DIRECTUS_URL || 'AUSENTE'}</p>
-                <p><strong>Token:</strong> {process.env.DIRECTUS_TOKEN ? 'PRESENTE' : 'AUSENTE'}</p>
-              </div>
             </div>
           </main>
           <BottomNav />
@@ -82,27 +99,26 @@ export default async function ServiceDetailPage({ params }: PageProps) {
   const catTitle = (category as any).nome || (category as any).slug;
   const documentos = (service as any).documentos_necessarios || "Nenhum documento específico informado.";
   const horario = (service as any).horario_atendimento || "Horário não informado.";
-  const enderecoRaw = (service as any).endereco_mapa || "Endereço não informado.";
+  const enderecoRaw: string = (service as any).endereco_mapa || "Endereço não informado.";
+  const embedSrc = enderecoRaw.includes('<iframe') ? extractMapEmbedSrc(enderecoRaw) : null;
+  const mapLink = !enderecoRaw.includes('<iframe') ? parseMapUrl(enderecoRaw.trim()) : null;
   let enderecoProcessado = enderecoRaw;
 
-  // Se for um link curto, tentamos resolver para o endereço real para o iframe funcionar melhor
-  if (enderecoRaw.startsWith('http') && !enderecoRaw.includes('<iframe')) {
+  // Link curto do Google Maps: resolve o redirecionamento para obter o nome do local.
+  // Só para hosts do Google, com timeout, para não permitir que o servidor acesse URLs arbitrárias.
+  if (mapLink) {
     try {
-      const res = await fetch(enderecoRaw, { method: 'HEAD', redirect: 'follow' });
+      const res = await fetch(mapLink, { method: 'HEAD', redirect: 'follow', signal: AbortSignal.timeout(3000) });
       const finalUrl = res.url;
       const placeMatch = finalUrl.match(/\/place\/([^\/]+)/);
-      if (placeMatch) {
-         enderecoProcessado = decodeURIComponent(placeMatch[1].replace(/\+/g, ' '));
-      } else {
-         enderecoProcessado = finalUrl;
-      }
+      enderecoProcessado = placeMatch ? decodeURIComponent(placeMatch[1].replace(/\+/g, ' ')) : finalUrl;
     } catch (err) {
       console.error("Erro ao resolver link do mapa:", err);
     }
   }
 
   const endereco = enderecoProcessado;
-  const linkOriginal = enderecoRaw;
+  const linkOriginal = mapLink ? mapLink.toString() : "";
   const linkAcao = (service as any).link_externo_acao || null;
 
   return (
@@ -168,16 +184,30 @@ export default async function ServiceDetailPage({ params }: PageProps) {
             Endereço
           </h2>
           {(() => {
-            if (endereco.includes('<iframe')) {
+            if (embedSrc) {
               return (
-                <div 
-                  className="w-full overflow-hidden rounded-2xl [&_iframe]:w-full [&_iframe]:h-[250px] [&_iframe]:border-0"
-                  dangerouslySetInnerHTML={{ __html: endereco }}
-                />
+                <div className="w-full overflow-hidden rounded-2xl">
+                  <iframe
+                    src={embedSrc}
+                    title="Mapa"
+                    className="block h-[250px] w-full border-0"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                    allowFullScreen
+                  />
+                </div>
               );
             }
 
-            if (linkOriginal.startsWith('http')) {
+            if (enderecoRaw.includes('<iframe')) {
+              return (
+                <p className="text-sm leading-relaxed" style={{ color: 'var(--surface-text-secondary)' }}>
+                  Endereço não informado.
+                </p>
+              );
+            }
+
+            if (linkOriginal) {
               // Tentativa de extrair um termo de busca amigável do link para o embed
               // O Google Maps Embed não aceita bem links curtos (maps.app.goo.gl)
               // mas aceita termos de busca ou coordenadas.
@@ -224,32 +254,20 @@ export default async function ServiceDetailPage({ params }: PageProps) {
           })()}
         </div>
 
-        {linkAcao ? (
+        {linkAcao && (
           <a
             href={linkAcao}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center justify-center w-full rounded-full px-6 py-4 text-base font-semibold shadow-lg transition hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-            style={{ 
-              backgroundColor: 'var(--button-primary-bg)', 
+            style={{
+              backgroundColor: 'var(--button-primary-bg)',
               color: 'var(--button-primary-text)',
               outlineColor: 'var(--button-primary-bg)'
             }}
           >
             Continuar
           </a>
-        ) : (
-          <button
-            type="button"
-            className="w-full rounded-full px-6 py-4 text-base font-semibold shadow-lg transition hover:opacity-95 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-            style={{ 
-              backgroundColor: 'var(--button-primary-bg)', 
-              color: 'var(--button-primary-text)',
-              outlineColor: 'var(--button-primary-bg)'
-            }}
-          >
-            Continuar
-          </button>
         )}
       </main>
       <BottomNav />
