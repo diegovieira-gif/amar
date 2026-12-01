@@ -1,12 +1,12 @@
 "use client";
 
-import { useRef } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Pagination, A11y, Navigation } from "swiper/modules";
-import type { Swiper as SwiperType } from "swiper";
 import Image from "next/image";
+import { instagramEmbedUrl } from "@/app/campanhas/InstagramEmbedCard";
 
 // Swiper styles (scoped import is fine for App Router)
 import "swiper/css";
@@ -19,30 +19,22 @@ interface DirectusFile {
 }
 
 function SlideCard({
-  badge,
   title,
-  description,
   imagemCapa,
   urlInstagram,
   ctaHref,
-  ctaLabel,
   onCardClick,
 }: {
-  badge: string;
   title: string;
-  description: string;
   imagemCapa?: string | DirectusFile | null;
   urlInstagram?: string | null;
   ctaHref: string;
-  ctaLabel: string;
   onCardClick: () => void;
 }) {
-  const directusUrl = process.env.NEXT_PUBLIC_DIRECTUS_URL || 'http://localhost:8055';
-  
   // Extrair ID e se é vídeo ou não
   const fileId = typeof imagemCapa === 'object' ? imagemCapa?.id : imagemCapa;
   const isVideo = typeof imagemCapa === 'object' && imagemCapa?.type?.startsWith('video/');
-  const imageUrl = fileId ? `${directusUrl}/assets/${fileId}` : null;
+  const imageUrl = fileId ? `/api/assets/${fileId}` : null;
 
   // Renderizar Iframe se não houver imagemCapa mas houver Instagram
   const renderMedia = () => {
@@ -70,12 +62,12 @@ function SlideCard({
     }
 
     if (urlInstagram) {
-      const embedUrl = urlInstagram.endsWith('/') ? `${urlInstagram}embed/` : `${urlInstagram}/embed/`;
+      const embedUrl = instagramEmbedUrl(urlInstagram);
+      if (!embedUrl) return null;
       return (
         <iframe
           src={embedUrl}
           className="absolute inset-0 w-full h-full border-none pointer-events-none"
-          {...({ allowtransparency: "true" } as any)}
           allow="encrypted-media"
           loading="lazy"
           title="Instagram Preview"
@@ -130,8 +122,9 @@ interface Campanha {
 
 export default function HomeHighlightsCarousel({ campanhas = [] }: { campanhas?: Campanha[] }) {
   const router = useRouter();
-  const nextRef = useRef<HTMLButtonElement | null>(null);
-  const prevRef = useRef<HTMLButtonElement | null>(null);
+  // Botões de navegação guardados em estado (não em ref) para o Swiper recebê-los após montar.
+  const [prevEl, setPrevEl] = useState<HTMLButtonElement | null>(null);
+  const [nextEl, setNextEl] = useState<HTMLButtonElement | null>(null);
 
   return (
     <div className="w-full">
@@ -139,7 +132,8 @@ export default function HomeHighlightsCarousel({ campanhas = [] }: { campanhas?:
         {/* Custom navigation for desktop only */}
         <div className="pointer-events-none absolute inset-y-1/2 -translate-y-1/2 hidden w-full items-center justify-between px-2 lg:flex z-10">
           <button
-            ref={prevRef}
+            ref={setPrevEl}
+            type="button"
             className="pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-gray-900 shadow-md ring-1 ring-black/10 backdrop-blur hover:bg-white lg:hover:scale-105"
             aria-label="Anterior"
           >
@@ -149,7 +143,8 @@ export default function HomeHighlightsCarousel({ campanhas = [] }: { campanhas?:
             </svg>
           </button>
           <button
-            ref={nextRef}
+            ref={setNextEl}
+            type="button"
             className="pointer-events-auto inline-flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-gray-900 shadow-md ring-1 ring-black/10 backdrop-blur hover:bg-white lg:hover:scale-105"
             aria-label="Próximo"
           >
@@ -161,26 +156,13 @@ export default function HomeHighlightsCarousel({ campanhas = [] }: { campanhas?:
         </div>
 
         <Swiper
+          key={prevEl && nextEl ? "com-navegacao" : "sem-navegacao"}
           modules={[Pagination, A11y, Navigation]}
           slidesPerView={1}
           spaceBetween={24}
           loop={false}
           pagination={{ clickable: true }}
-          navigation={{
-            enabled: true,
-            prevEl: prevRef.current,
-            nextEl: nextRef.current,
-          }}
-          onBeforeInit={(swiper: SwiperType) => {
-            const s = swiper as unknown as {
-              params: { navigation: { prevEl: Element | null; nextEl: Element | null } };
-              navigation: { init: () => void; update: () => void };
-            };
-            s.params.navigation.prevEl = prevRef.current;
-            s.params.navigation.nextEl = prevRef.current && nextRef.current ? nextRef.current : nextRef.current;
-            s.navigation.init();
-            s.navigation.update();
-          }}
+          navigation={prevEl && nextEl ? { enabled: true, prevEl, nextEl } : false}
           breakpoints={{
             1024: {
               slidesPerView: 1, // keep single slide, centered
@@ -196,13 +178,10 @@ export default function HomeHighlightsCarousel({ campanhas = [] }: { campanhas?:
               return (
               <SwiperSlide key={campanha.id}>
                 <SlideCard
-                  badge="Destaque"
                   title={campanha.titulo || "Campanha"}
-                  description=""
                   imagemCapa={campanha.imagem_capa}
                   urlInstagram={campanha.url_instagram}
                   ctaHref={finalLink}
-                  ctaLabel="Explorar"
                   onCardClick={() => {
                     if (isExternal) {
                       window.open(finalLink, '_blank');
@@ -216,12 +195,9 @@ export default function HomeHighlightsCarousel({ campanhas = [] }: { campanhas?:
           ) : (
             <SwiperSlide>
               <SlideCard
-                badge="Aviso"
                 title="Nenhuma campanha ativa"
-                description=""
                 imagemCapa={null}
                 ctaHref="#"
-                ctaLabel="Voltar"
                 onCardClick={() => {}}
               />
             </SwiperSlide>

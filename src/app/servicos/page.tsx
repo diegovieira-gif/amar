@@ -1,17 +1,9 @@
 import BottomNav from "@/components/BottomNav";
 import TopBar from "@/components/TopBar";
 import Link from "next/link";
+import { getCategorias } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
-
-type CategoryItem = {
-  id: string;
-  slug?: string;
-  nome?: string;
-  descricao?: string;
-  icone?: string;
-};
 
 function IconChevron() {
   return (
@@ -137,28 +129,8 @@ function getIconComponent(iconKey: string | undefined) {
 }
 
 export default async function ServicesPage() {
-  let categories: CategoryItem[] = [];
-
-  try {
-    const url = `${process.env.NEXT_PUBLIC_DIRECTUS_URL}/items/amar_categorias?filter[status][_eq]=published&sort=ordem&fields=id,slug,nome,icone`;
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${process.env.DIRECTUS_TOKEN}` },
-      cache: "no-store",
-    });
-
-    if (!res.ok) {
-      throw new Error(
-        `Falha ao buscar categorias: ${res.status} ${res.statusText}`,
-      );
-    }
-
-    const data = await res.json();
-    categories = data.data || [];
-  } catch (error) {
-    const message =
-      error instanceof Error ? error.message : JSON.stringify(error);
-    console.error("Erro ao buscar categorias de serviços:", message);
-  }
+  const categoriasRes = await getCategorias();
+  const categories = categoriasRes.data;
 
   return (
     <div
@@ -195,7 +167,7 @@ export default async function ServicesPage() {
                       className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-white"
                       style={{ backgroundColor: "var(--button-primary-bg)" }}
                     >
-                      {getIconComponent(category.icone)}
+                      {getIconComponent(category.icone ?? undefined)}
                     </div>
                     <div className="flex flex-1 flex-col gap-1">
                       <h3
@@ -208,8 +180,7 @@ export default async function ServicesPage() {
                         className="text-sm"
                         style={{ color: "var(--surface-text-secondary)" }}
                       >
-                        {category.descricao ||
-                          "Toque para ver os serviços disponíveis."}
+                        Toque para ver os serviços disponíveis.
                       </p>
                     </div>
                     <div style={{ color: "var(--surface-text-secondary)" }}>
@@ -230,7 +201,9 @@ export default async function ServicesPage() {
                   className="text-sm"
                   style={{ color: "var(--text-secondary)" }}
                 >
-                  Nenhuma categoria publicada encontrada no banco de dados.
+                  {categoriasRes.ok
+                    ? "Nenhuma categoria disponível no momento."
+                    : "Não foi possível carregar as categorias agora. Tente novamente em alguns minutos."}
                 </p>
               </div>
             )}

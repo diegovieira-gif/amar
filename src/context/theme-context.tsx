@@ -1,6 +1,6 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import React, { createContext, useContext, useSyncExternalStore } from 'react';
 
 export type Theme = 'dark' | 'light' | 'pink';
 
@@ -10,82 +10,65 @@ type ThemeContextType = {
   cycleTheme: () => void;
 };
 
-const ThemeContext = createContext<ThemeContextType | undefined>(undefined);
+const THEMES: Theme[] = ['dark', 'light', 'pink'];
+export const DEFAULT_THEME: Theme = 'pink';
+export const THEME_STORAGE_KEY = 'amar_theme';
+const THEME_EVENT = 'amar-theme-change';
 
-const DEFAULT_THEME: Theme = 'pink';
-const STORAGE_KEY = 'amar_theme';
+// Script executado no <head> antes da primeira pintura: aplica o tema salvo e evita o "flash" de cor.
+export const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('${THEME_STORAGE_KEY}');if(['dark','light','pink'].indexOf(t)<0)t='${DEFAULT_THEME}';var d=document.documentElement;d.setAttribute('data-theme',t);d.style.colorScheme=t==='light'?'light':'dark';}catch(e){}})();`;
+
+function isTheme(value: unknown): value is Theme {
+  return typeof value === 'string' && (THEMES as string[]).includes(value);
+}
+
+function readTheme(): Theme {
+  const attr = document.documentElement.getAttribute('data-theme');
+  return isTheme(attr) ? attr : DEFAULT_THEME;
+}
+
+function subscribe(callback: () => void) {
+  window.addEventListener(THEME_EVENT, callback);
+  window.addEventListener('storage', callback);
+  return () => {
+    window.removeEventListener(THEME_EVENT, callback);
+    window.removeEventListener('storage', callback);
+  };
+}
+
+function applyTheme(theme: Theme) {
+  document.documentElement.setAttribute('data-theme', theme);
+  document.documentElement.style.colorScheme = theme === 'light' ? 'light' : 'dark';
+  try {
+    localStorage.setItem(THEME_STORAGE_KEY, theme);
+  } catch {
+    // armazenamento indisponível (modo privado): o tema vale só nesta visita
+  }
+  window.dispatchEvent(new Event(THEME_EVENT));
+}
+
+const ThemeContext = createContext<ThemeContextType | null>(null);
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>(DEFAULT_THEME);
-  const [mounted, setMounted] = useState(false);
-
-  useEffect(() => {
-    setMounted(true);
-    
-    try {
-      const savedTheme = localStorage.getItem(STORAGE_KEY) as Theme | null;
-      const initialTheme = (savedTheme && ['dark', 'light', 'pink'].includes(savedTheme) 
-        ? savedTheme 
-        : DEFAULT_THEME) as Theme;
-      
-      setThemeState(initialTheme);
-      applyTheme(initialTheme);
-    } catch (error) {
-      setThemeState(DEFAULT_THEME);
-      applyTheme(DEFAULT_THEME);
-    }
-  }, []);
-
-  const applyTheme = (newTheme: Theme) => {
-    try {
-      document.documentElement.setAttribute('data-theme', newTheme);
-      document.documentElement.style.colorScheme = newTheme === 'light' ? 'light' : 'dark';
-    } catch (error) {
-      console.error('Failed to apply theme:', error);
-    }
-  };
+  // O tema mora no atributo data-theme do <html> (definido pelo THEME_INIT_SCRIPT);
+  // no servidor usamos o padrão.
+  const theme = useSyncExternalStore(subscribe, readTheme, () => DEFAULT_THEME);
 
   const setTheme = (newTheme: Theme) => {
-    if (!['dark', 'light', 'pink'].includes(newTheme)) return;
-    
-    setThemeState(newTheme);
-    applyTheme(newTheme);
-    
-    try {
-      localStorage.setItem(STORAGE_KEY, newTheme);
-    } catch (error) {
-      console.error('Failed to persist theme:', error);
-    }
+    if (isTheme(newTheme)) applyTheme(newTheme);
   };
 
   const cycleTheme = () => {
-    const themes: Theme[] = ['dark', 'light', 'pink'];
-    const currentIndex = themes.indexOf(theme);
-    const nextTheme = themes[(currentIndex + 1) % themes.length];
-    setTheme(nextTheme);
+    setTheme(THEMES[(THEMES.indexOf(theme) + 1) % THEMES.length]);
   };
 
-  if (!mounted) {
-    return <>{children}</>;
-  }
-
-  return (
-    <ThemeContext.Provider value={{ theme, setTheme, cycleTheme }}>
-      {children}
-    </ThemeContext.Provider>
-  );
+  return <ThemeContext.Provider value={{ theme, setTheme, cycleTheme }}>{children}</ThemeContext.Provider>;
 }
 
 export function useTheme(): ThemeContextType {
   const context = useContext(ThemeContext);
-  
-  if (context === undefined) {
-    return {
-      theme: DEFAULT_THEME,
-      setTheme: () => {},
-      cycleTheme: () => {},
-    };
+  if (!context) {
+    throw new Error('useTheme precisa estar dentro de <ThemeProvider>.');
   }
-  
   return context;
 }

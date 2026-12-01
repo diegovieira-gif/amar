@@ -1,37 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import { useState, useMemo } from "react";
+import { useState } from "react";
 import SearchBar from "@/components/SearchBar";
 
-type Service = {
-  id: string;
-  slug?: string;
-  nome?: string;
-  descricao?: string;
-  icone?: string;
-  modalidade?: string;
-  // Fallbacks if existing names were used
-  title?: string;
-  description?: string;
-  iconKey?: string;
-  modality?: string;
-  titulo?: string;
-  descricao_curta?: string;
-};
-
-type Category = {
+export type ServiceItem = {
   id: string;
   slug: string;
-  nome?: string;
-  title?: string;
-  descricao?: string;
-  description?: string;
+  titulo: string;
+  descricao_curta: string | null;
+};
+
+export type CategoryItem = {
+  slug: string;
+  icone: string | null;
 };
 
 type Props = {
-  category: Category;
-  services: Service[];
+  category: CategoryItem;
+  services: ServiceItem[];
 };
 
 function IconChevron() {
@@ -149,29 +136,16 @@ function getIconComponent(iconKey: string | undefined) {
 export default function ServiceListClient({ category, services }: Props) {
   const [searchQuery, setSearchQuery] = useState("");
 
-  const filteredServices = useMemo(() => {
-    if (!searchQuery.trim()) return services;
-
-    const query = searchQuery.toLowerCase();
-    return services.filter(
-      (s) =>
-        (s.titulo || s.nome || s.title || "").toLowerCase().includes(query) ||
-        (s.descricao_curta || s.descricao || s.description || "").toLowerCase().includes(query)
-    );
-  }, [services, searchQuery]);
-
-  const groupedServices = useMemo(() => {
-    const groups: Record<string, Service[]> = {};
-    filteredServices.forEach((s) => {
-      const modality = s.modalidade || s.modality || "Diversos";
-      if (!groups[modality]) groups[modality] = [];
-      groups[modality].push(s);
-    });
-    return Object.entries(groups).map(([modality, sfvs]) => ({
-      modality,
-      services: sfvs,
-    }));
-  }, [filteredServices]);
+  // O React Compiler já memoriza este cálculo; não é preciso useMemo.
+  const query = searchQuery.trim().toLowerCase();
+  const filteredServices = query
+    ? services.filter(
+        (s) =>
+          s.titulo.toLowerCase().includes(query) ||
+          (s.descricao_curta ?? "").toLowerCase().includes(query),
+      )
+    : services;
+  const iconKey = category.icone ?? undefined;
 
   return (
     <>
@@ -181,21 +155,16 @@ export default function ServiceListClient({ category, services }: Props) {
       />
 
       <div className="flex flex-col gap-8">
-        {groupedServices.length > 0 ? (
-          groupedServices.map((group) => (
-            <div key={group.modality} className="flex flex-col gap-3">
-              <h2 className="text-sm font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--text-secondary)' }}>
-                {group.modality}
-              </h2>
+        {filteredServices.length > 0 ? (
+            <div className="flex flex-col gap-3">
               <div className="flex flex-col gap-3">
-                {group.services.map((service) => {
-                  const slug = service.slug || service.id;
-                  const title = service.titulo || service.nome || service.title || "Sem Título";
-                  const description = service.descricao_curta || service.descricao || service.description || "";
-                  const iconKey = service.icone || service.iconKey;
+                {filteredServices.map((service) => {
+                  const slug = service.slug;
+                  const title = service.titulo;
+                  const description = service.descricao_curta ?? "";
 
                   return (
-                    <Link key={slug} href={`/servicos/${category.slug}/${slug}`}>
+                    <Link key={service.id} href={`/servicos/${category.slug}/${slug}`}>
                       <div
                         className="flex items-center gap-4 rounded-2xl px-5 py-4 shadow-[0_4px_20px_rgba(0,0,0,0.08)] transition hover:shadow-[0_8px_32px_rgba(0,0,0,0.12)]"
                         style={{ backgroundColor: 'var(--bg-surface)' }}
@@ -223,7 +192,6 @@ export default function ServiceListClient({ category, services }: Props) {
                 })}
               </div>
             </div>
-          ))
         ) : (
           <div className="flex flex-col gap-4 rounded-2xl border px-5 py-8 text-center" style={{ borderColor: 'var(--border-soft)', backgroundColor: 'var(--accent-soft)' }}>
             <p className="text-sm" style={{ color: 'var(--text-secondary)' }}>

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { getDirectusConfig } from "@/lib/directus";
+import { cpfValido, somenteDigitos, telefoneValido } from "@/lib/validacao";
 
 // 60 s de áudio em webm/opus ficam bem abaixo de 1 MB; 3 MB dá folga para outros codecs.
 const MAX_AUDIO_BYTES = 3 * 1024 * 1024;
@@ -51,10 +53,11 @@ export async function POST(request: Request) {
   // Só apaga o áudio quando o Directus confirmou que o registro NÃO foi criado.
   // Timeout ou queda de conexão são ambíguos: o registro pode ter sido salvo.
   let registroFalhouComCerteza = false;
-  const directusUrl = process.env.NEXT_PUBLIC_DIRECTUS_URL;
-  const directusToken = process.env.DIRECTUS_TOKEN;
+  let directusUrl = "";
+  let directusToken = "";
 
   try {
+    ({ url: directusUrl, token: directusToken } = getDirectusConfig());
     let formData: FormData;
     try {
       const corpo = await lerCorpoLimitado(request, MAX_BODY_BYTES);
@@ -82,11 +85,14 @@ export async function POST(request: Request) {
     if (!file.type.startsWith("audio/")) {
       return erro("Formato de arquivo não aceito.", 415);
     }
-    if (!nome || !telefone || !cpf) {
-      return erro("Preencha nome, telefone e CPF.", 400);
+    if (nome.length < 2) {
+      return erro("Informe seu nome.", 400);
     }
-    if (!directusUrl || !directusToken) {
-      throw new Error("Configurações do Directus ausentes no servidor.");
+    if (!telefoneValido(telefone)) {
+      return erro("Telefone inválido. Use DDD + número.", 400);
+    }
+    if (!cpfValido(cpf)) {
+      return erro("CPF inválido.", 400);
     }
 
     // 1. Upload do áudio (o título não leva o nome da pessoa)
@@ -113,7 +119,7 @@ export async function POST(request: Request) {
         "Content-Type": "application/json",
         Authorization: `Bearer ${directusToken}`,
       },
-      body: JSON.stringify({ nome, telefone, cpf, audio: fileId }),
+      body: JSON.stringify({ nome, telefone: somenteDigitos(telefone), cpf: somenteDigitos(cpf), audio: fileId }),
       signal: AbortSignal.timeout(10000),
     });
     if (!itemRes.ok) {

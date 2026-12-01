@@ -41,13 +41,6 @@ function IconUser() {
   );
 }
 
-function IconMenu() {
-  return (
-    <svg aria-hidden className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-      <path d="M4.5 7h15M7 12h10.5M9.5 17H19" strokeLinecap="round" />
-    </svg>
-  );
-}
 
 export default function BottomNav() {
   const pathname = usePathname();

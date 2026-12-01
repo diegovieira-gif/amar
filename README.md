@@ -1,36 +1,66 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AMAR — Aplicativo da Mulher Aracajuana
 
-## Getting Started
+App web (PWA) da **Secretaria Municipal do Respeito às Políticas para as Mulheres (Sermulher)** da Prefeitura de Aracaju. Reúne em um só lugar os serviços da rede de proteção à mulher: categorias e serviços (CRAM, orientação jurídica e psicológica, acolhimento), campanhas, projetos, cursos, contatos de emergência, a Ouvidoria (painel SOS) e o envio de "sonhos" por áudio.
 
-First, run the development server:
+## Arquitetura
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+```
+Navegador ──► Next.js (este repositório, Coolify) ──► Directus (rede interna 192.168.0.118:8055)
+                 │  páginas renderizadas no servidor           coleções amar_* (conteúdo)
+                 │  /api/sonho  → grava áudio + registro       amar_sonhos (dados pessoais)
+                 │  /api/assets → repassa imagens/vídeos
+                 └─ /api/health → verificação do container
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+- **Next.js 16 (App Router)**, React 19 com React Compiler, TypeScript estrito, Tailwind 4.
+- **Directus** é o CMS. O navegador nunca fala com ele: todo acesso passa pelo servidor do Next com o token do usuário de serviço **AMAR App**.
+- **Leitura de conteúdo** fica em [`src/lib/content.ts`](src/lib/content.ts): campos explícitos, cache de 2 minutos por consulta e distinção entre "não carregou" e "vazio".
+- **Tipos** do schema em [`src/lib/directus.ts`](src/lib/directus.ts), alinhados às coleções reais.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### Coleções usadas
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Coleção | Uso | Permissão do AMAR App |
+|---|---|---|
+| `amar_categorias`, `amar_servicos` | Catálogo de serviços | leitura (só `published`) |
+| `amar_campanhas`, `amar_projetos` | Home e campanhas | leitura (só `published`) |
+| `amar_cursos`, `amar_contatos` | Cursos e rede de apoio | leitura |
+| `amar_sonhos` | Envio de sonhos (nome, telefone, CPF, áudio) | **somente criação** |
+| `directus_files` | Áudio dos sonhos e imagens | criação, leitura de metadados, exclusão só dos próprios arquivos |
 
-## Learn More
+O usuário AMAR App **não** tem acesso às coleções do SIGMA (beneficiárias, atendimentos, infratores etc.).
 
-To learn more about Next.js, take a look at the following resources:
+## Rodando localmente
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Requisitos: Node 22+, acesso à VPN da Prefeitura (o Directus fica na rede interna).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+cp .env.example .env.local   # preencha DIRECTUS_TOKEN com o token do AMAR App
+npm ci
+npm run dev                  # http://localhost:3000
+```
 
-## Deploy on Vercel
+> ⚠️ O `.env.local` aponta para o Directus de **produção**. Testes de envio (Sonho) gravam dados reais.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Verificações
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+```bash
+npm run lint       # ESLint sem erros nem avisos
+npm run build      # build de produção
+npm run typecheck  # TypeScript (rode depois do build)
+```
+
+O mesmo roda no GitHub Actions a cada pull request ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)), junto com `npm audit --omit=dev`.
+
+## Deploy
+
+Feito pelo **Coolify** (build pelo `Dockerfile`, Node 22 LTS, usuário não-root, healthcheck em `/api/health`).
+
+Variáveis no Coolify: `NEXT_PUBLIC_DIRECTUS_URL` (ou `DIRECTUS_API_URL`) e `DIRECTUS_TOKEN`. Depois de alterar variáveis, faça **Redeploy**.
+
+## Segurança e privacidade
+
+- Cabeçalhos de segurança e CSP em [`next.config.ts`](next.config.ts).
+- `/api/sonho`: exige consentimento, valida CPF e telefone, limita o áudio a 3 MB e aceita só `audio/*`.
+- `/api/assets`: repassa apenas `image/*` e `video/*` (áudios de sonhos nunca são servidos).
+- O aviso de privacidade fica no próprio app ([`src/components/AvisoPrivacidade.tsx`](src/components/AvisoPrivacidade.tsx)), no formulário do Sonho e em *Termos e Privacidade*.
+- Telas ainda sem conteúdo real ficam fora do ar pela lista `ROTAS_EM_CONSTRUCAO` em `next.config.ts`.

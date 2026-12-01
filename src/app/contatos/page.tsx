@@ -1,8 +1,10 @@
 import BottomNav from "@/components/BottomNav";
 import TopBar from "@/components/TopBar";
+import { getContatos } from "@/lib/content";
 
 export const dynamic = "force-dynamic";
-export const fetchCache = "force-no-store";
+
+const NUMEROS_FIXOS = ["180", "190", "153", "192", "100"];
 
 function IconPhone() {
   return (
@@ -54,21 +56,7 @@ function IconMapPin() {
 }
 
 export default async function ContatosPage() {
-  let contatosDeRede: any[] = [];
-
-  try {
-    const url = `${process.env.NEXT_PUBLIC_DIRECTUS_URL}/items/amar_contatos?sort=-id`;
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${process.env.DIRECTUS_TOKEN}` },
-    });
-
-    if (res.ok) {
-      const data = await res.json();
-      contatosDeRede = data.data || [];
-    }
-  } catch (error) {
-    console.error("Erro ao carregar contatos extras:", error);
-  }
+  const contatosRes = await getContatos();
 
   const fixedEmergencies = [
     {
@@ -99,29 +87,13 @@ export default async function ContatosPage() {
     },
   ];
 
-  const dbEmergencias = contatosDeRede.filter((contato) => {
-    const tipo = String(
-      contato?.tipo || contato?.categoria || "",
-    ).toLowerCase();
-    const telefone = String(contato?.telefone || "").replace(/\D/g, "");
-    const isStandardNum = ["180", "190", "153", "192", "100"].includes(
-      telefone,
-    );
-    return !isStandardNum && tipo.includes("emerg");
-  });
+  // Emergências nacionais ficam fixas no código: funcionam mesmo com o CMS fora do ar.
+  const allEmergencias = fixedEmergencies;
 
-  const allEmergencias = [...fixedEmergencies, ...dbEmergencias];
-
-  const outrosContatos = contatosDeRede.filter((contato) => {
-    const telefone = String(contato?.telefone || "").replace(/\D/g, "");
-    const isStandardNum = ["180", "190", "153", "192", "100"].includes(
-      telefone,
-    );
-    const tipo = String(
-      contato?.tipo || contato?.categoria || "",
-    ).toLowerCase();
-    return !isStandardNum && !tipo.includes("emerg");
-  });
+  // Contatos da rede local vindos do Directus (sem repetir os números nacionais)
+  const outrosContatos = contatosRes.data.filter(
+    (contato) => !NUMEROS_FIXOS.includes((contato.telefone ?? "").replace(/D/g, "")),
+  );
 
   return (
     <div
@@ -204,10 +176,12 @@ export default async function ContatosPage() {
                   color: "var(--text-muted)",
                 }}
               >
-                Nenhum contato adicional cadastrado no momento.
+                {contatosRes.ok
+                  ? "Nenhum contato adicional cadastrado no momento."
+                  : "Não foi possível carregar os contatos da rede agora. Os números de emergência acima continuam disponíveis."}
               </p>
             ) : (
-              outrosContatos.map((contato: any) => (
+              outrosContatos.map((contato) => (
                 <div
                   key={contato.id}
                   className="flex flex-col gap-3 rounded-2xl px-5 py-5 shadow-[0_4px_20px_rgba(0,0,0,0.08)]"

@@ -21,13 +21,6 @@ function IconClock() {
   );
 }
 
-function IconCheck() {
-  return (
-    <svg aria-hidden className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-      <polyline points="20 6 9 17 4 12" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
 
 export default function CursosCertificadosPage() {
   const courses = [

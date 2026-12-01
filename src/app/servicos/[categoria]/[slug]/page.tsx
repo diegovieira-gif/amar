@@ -1,10 +1,11 @@
 import BottomNav from "@/components/BottomNav";
 import TopBar from "@/components/TopBar";
 import { notFound } from "next/navigation";
+import { unstable_cache } from "next/cache";
 import Link from "next/link";
+import { getCategoria, getServico } from "@/lib/content";
 
 export const dynamic = 'force-dynamic';
-export const fetchCache = 'force-no-store';
 
 type PageProps = {
   params: Promise<{ categoria: string; slug: string }>;
@@ -42,9 +43,9 @@ function extractMapEmbedSrc(html: string): string | null {
 
 // Segue redirecionamentos manualmente, validando o host de cada salto contra MAP_HOSTS,
 // com no máximo 5 saltos e um timeout total de 3 s.
-async function resolveMapRedirects(start: URL): Promise<string | null> {
+async function resolveMapRedirectsSemCache(start: string): Promise<string | null> {
   const signal = AbortSignal.timeout(3000);
-  let current: URL | null = start;
+  let current: URL | null = parseMapUrl(start);
   try {
     for (let hop = 0; hop < 5 && current; hop++) {
       const res = await fetch(current, { method: 'HEAD', redirect: 'manual', signal });
@@ -53,40 +54,34 @@ async function resolveMapRedirects(start: URL): Promise<string | null> {
       current = parseMapUrl(new URL(location, current).toString());
     }
   } catch (err) {
-    console.error("Erro ao resolver link do mapa:", err);
+    console.error("Erro ao resolver link do mapa:", err instanceof Error ? err.message : err);
   }
   return null;
+}
+
+// O destino de um link curto não muda: resolve uma vez por dia, não a cada visita.
+const resolveMapRedirects = unstable_cache(resolveMapRedirectsSemCache, ["map-redirect"], { revalidate: 86400 });
+
+function linkSeguro(value: string | null): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" || url.protocol === "http:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
 }
 
 export default async function ServiceDetailPage({ params }: PageProps) {
   const { categoria: categoriaSlug, slug: serviceSlug } = await params;
 
-  let category = null;
-  let service = null;
-  let fetchFailed = false;
-
-  try {
-    const catUrl = `${process.env.NEXT_PUBLIC_DIRECTUS_URL}/items/amar_categorias?filter[slug][_eq]=${encodeURIComponent(categoriaSlug)}&limit=1`;
-    const catRes = await fetch(catUrl, {
-      headers: { Authorization: `Bearer ${process.env.DIRECTUS_TOKEN}` },
-    });
-    if (!catRes.ok) throw new Error(`Category fetch failed: ${catRes.statusText}`);
-    const catData = await catRes.json();
-    category = catData.data?.[0] || null;
-
-    if (category) {
-      const srvUrl = `${process.env.NEXT_PUBLIC_DIRECTUS_URL}/items/amar_servicos?filter[slug][_eq]=${encodeURIComponent(serviceSlug)}&filter[status][_eq]=published&fields=*&limit=1`;
-      const srvRes = await fetch(srvUrl, {
-        headers: { Authorization: `Bearer ${process.env.DIRECTUS_TOKEN}` },
-      });
-      if (!srvRes.ok) throw new Error(`Service fetch failed: ${srvRes.statusText}`);
-      const srvData = await srvRes.json();
-      service = srvData.data?.[0] || null;
-    }
-  } catch (error) {
-    console.error("Error fetching service details:", error);
-    fetchFailed = true;
-  }
+  const [categoriaRes, servicoRes] = await Promise.all([
+    getCategoria(categoriaSlug),
+    getServico(categoriaSlug, serviceSlug),
+  ]);
+  const category = categoriaRes.data;
+  const service = servicoRes.data;
+  const fetchFailed = !categoriaRes.ok || !servicoRes.ok;
 
   if (!category || !service) {
     if (fetchFailed) {
@@ -111,13 +106,13 @@ export default async function ServiceDetailPage({ params }: PageProps) {
     notFound();
   }
 
-  const title = (service as any).titulo || (service as any).nome || "Serviço";
-  const desc = (service as any).descricao_curta || (service as any).descricao || "";
-  const sobre = (service as any).sobre || desc;
-  const catTitle = (category as any).nome || (category as any).slug;
-  const documentos = (service as any).documentos_necessarios || "Nenhum documento específico informado.";
-  const horario = (service as any).horario_atendimento || "Horário não informado.";
-  const enderecoRaw: string = (service as any).endereco_mapa || "Endereço não informado.";
+  const title = service.titulo || "Serviço";
+  const desc = service.descricao_curta || "";
+  const sobre = service.sobre || desc;
+  const catTitle = category.nome || category.slug;
+  const documentos = service.documentos_necessarios || "Nenhum documento específico informado.";
+  const horario = service.horario_atendimento || "Horário não informado.";
+  const enderecoRaw: string = service.endereco_mapa || "Endereço não informado.";
   const embedSrc = enderecoRaw.includes('<iframe') ? extractMapEmbedSrc(enderecoRaw) : null;
   const mapLink = !enderecoRaw.includes('<iframe') ? parseMapUrl(enderecoRaw.trim()) : null;
   let enderecoProcessado = enderecoRaw;
@@ -125,7 +120,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
   // Link curto do Google Maps: resolve o redirecionamento para obter o nome do local.
   // Só para hosts do Google, com timeout, para não permitir que o servidor acesse URLs arbitrárias.
   if (mapLink) {
-    const finalUrl = await resolveMapRedirects(mapLink);
+    const finalUrl = await resolveMapRedirects(mapLink.toString());
     if (finalUrl) {
       const placeMatch = finalUrl.match(/\/place\/([^\/]+)/);
       enderecoProcessado = placeMatch ? decodeURIComponent(placeMatch[1].replace(/\+/g, ' ')) : finalUrl;
@@ -134,7 +129,7 @@ export default async function ServiceDetailPage({ params }: PageProps) {
 
   const endereco = enderecoProcessado;
   const linkOriginal = mapLink ? mapLink.toString() : "";
-  const linkAcao = (service as any).link_externo_acao || null;
+  const linkAcao = linkSeguro(service.link_externo_acao);
 
   return (
     <div className="relative flex min-h-screen flex-col" style={{ backgroundColor: 'var(--bg-app)' }}>

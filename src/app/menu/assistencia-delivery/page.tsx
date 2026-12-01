@@ -46,7 +46,7 @@ const timeline = [
 ];
 
 export default function AssistenciaDeliveryPage() {
-  const assistanceServices: any[] = [
+  const assistanceServices: { id: string; title: string; description: string; icon: string }[] = [
     { id: "1", title: "Cestas Básicas", description: "Apoio alimentar", icon: "package" },
     { id: "2", title: "Medicamentos", description: "Auxílio saúde", icon: "heart" },
     { id: "3", title: "Roupas e Agasalhos", description: "Doação de vestuário", icon: "shield-alert" }

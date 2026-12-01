@@ -1,39 +1,14 @@
 import Link from "next/link";
 import BottomNav from "@/components/BottomNav";
 import TopBar from "@/components/TopBar";
-import { directus } from "@/lib/directus";
-import { readItems } from "@directus/sdk";
+import { getCampanhas } from "@/lib/content";
 import { InstagramEmbedCard } from "./InstagramEmbedCard";
 
-// Add url_instagram to the schema locally since it seems to not be in the global types yet
-interface CampanhaList {
-  id: string;
-  titulo: string;
-  url_instagram?: string;
-  status: string;
-  date_created?: string;
-}
-
-export const revalidate = 60; // Revalidate every 60 seconds
+export const dynamic = "force-dynamic";
 
 export default async function CampanhasPage() {
-  let campanhas: CampanhaList[] = [];
-
-  try {
-    const response = await directus.request(
-      readItems("amar_campanhas", {
-        filter: {
-          status: {
-            _eq: "published",
-          },
-        },
-        sort: ["-date_created"],
-      })
-    );
-    campanhas = response as unknown as CampanhaList[];
-  } catch {
-    console.error("Erro ao buscar campanhas");
-  }
+  const campanhasRes = await getCampanhas();
+  const campanhas = campanhasRes.data;
 
   return (
     <div className="relative flex min-h-screen flex-col" style={{ backgroundColor: 'var(--bg-app)' }}>
@@ -91,7 +66,7 @@ export default async function CampanhasPage() {
               }}
             >
               <div className="flex flex-col gap-4 text-center">
-                <p className="text-sm opacity-80">Nenhuma campanha disponível no momento.</p>
+                <p className="text-sm opacity-80">{campanhasRes.ok ? "Nenhuma campanha disponível no momento." : "Não foi possível carregar as campanhas agora. Tente novamente em alguns minutos."}</p>
               </div>
             </div>
           )}

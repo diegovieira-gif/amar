@@ -1,8 +1,8 @@
 import BottomNav from "@/components/BottomNav";
 import TopBar from "@/components/TopBar";
+import { getCursos } from "@/lib/content";
 
 export const dynamic = 'force-dynamic';
-export const fetchCache = 'force-no-store';
 
 function IconCalendar() {
   return (
@@ -49,26 +49,11 @@ function IconChecklist() {
 }
 
 export default async function CursosPage() {
-  let cursos = [];
-  
-  try {
-    // Como a coleção foi criada pela IA, ela não tem os campos padrões de sistema 'status' ou 'date_updated'. 
-    // Vamos buscar todos os cursos diretamente e ordenar pelo ID decrescente (mais recentes primeiro)
-    const url = `${process.env.NEXT_PUBLIC_DIRECTUS_URL}/items/amar_cursos?sort=-id`;
-    const res = await fetch(url, {
-      headers: { Authorization: `Bearer ${process.env.DIRECTUS_TOKEN}` },
-    });
-    
-    if (res.ok) {
-      const data = await res.json();
-      cursos = data.data || [];
-    }
-  } catch (error) {
-    console.error("Erro ao carregar cursos:", error);
-  }
+  const cursosRes = await getCursos();
+  const cursos = cursosRes.data;
 
   // Função para formatar data (se vier do formato ISO do banco)
-  const formatarData = (dataStr: string) => {
+  const formatarData = (dataStr: string | null) => {
     if (!dataStr) return "Data a definir";
     try {
       // ajusta para UTC localmente ou corta a hora
@@ -101,10 +86,14 @@ export default async function CursosPage() {
               <span className="text-gray-400 mb-2">
                 <IconCalendar />
               </span>
-              <p className="text-gray-500 text-sm">Nenhum curso disponível no momento.</p>
+              <p className="text-gray-500 text-sm">
+                {cursosRes.ok
+                  ? "Nenhum curso disponível no momento."
+                  : "Não foi possível carregar os cursos agora. Tente novamente em alguns minutos."}
+              </p>
             </div>
           ) : (
-            cursos.map((curso: any) => (
+            cursos.map((curso) => (
               <div
                 key={curso.id}
                 className={`flex flex-col gap-4 rounded-2xl px-5 py-5 shadow-[0_4px_20px_rgba(0,0,0,0.08)] relative overflow-hidden transition-all ${
@@ -158,26 +147,26 @@ export default async function CursosPage() {
                 </div>
 
                 {/* Botão de Inscrição */}
-                {curso.status_curso !== 'concluido' ? (
+                {curso.status_curso !== 'concluido' && curso.link?.startsWith('http') ? (
                   <a
-                    href={curso.link || '#'}
+                    href={curso.link}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="mt-2 w-full inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-white transition-all shadow-[0_4px_12px_rgba(165,0,224,0.15)] hover:shadow-[0_6px_16px_rgba(165,0,224,0.25)] hover:brightness-110 text-center cursor-pointer"
                     style={{
-                      backgroundColor: 'var(--color-primary, #a500e0)',
+                      backgroundColor: 'var(--button-primary-bg)',
                     }}
                   >
                     Inscrever
                   </a>
-                ) : (
+                ) : curso.status_curso === 'concluido' ? (
                   <button
                     disabled
                     className="mt-2 w-full inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-sm font-semibold text-gray-500 bg-gray-100 dark:bg-gray-800 dark:text-gray-400 cursor-not-allowed text-center border border-gray-200 dark:border-gray-700"
                   >
                     Concluído
                   </button>
-                )}
+                ) : null}
               </div>
             ))
           )}

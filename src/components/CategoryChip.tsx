@@ -5,18 +5,17 @@ import React from "react";
 export type CategoryChipProps = {
   nome?: string;
   label?: string; // Mantido para não quebrar o page.tsx atual
-  slug?: string;
+
   icone?: string | null;
   cor_hex?: string | null;
   active?: boolean;
 };
 
-export default function CategoryChip({ nome, label, slug, icone, cor_hex, active = false }: CategoryChipProps) {
+export default function CategoryChip({ nome, label, icone, cor_hex, active = false }: CategoryChipProps) {
   const displayNome = nome || label;
 
   return (
-    <button
-      type="button"
+    <span
       className="shrink-0 flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition"
       style={
         active
@@ -47,6 +46,6 @@ export default function CategoryChip({ nome, label, slug, icone, cor_hex, active
         </span>
       )}
       {displayNome}
-    </button>
+    </span>
   );
 }

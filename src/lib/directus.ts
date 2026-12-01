@@ -1,4 +1,8 @@
-import { createDirectus, rest, staticToken } from '@directus/sdk';
+import "server-only";
+import { createDirectus, rest, staticToken } from "@directus/sdk";
+
+// Tipos alinhados ao schema real do Directus (coleções amar_*).
+// O token do app (usuário "AMAR App") só tem leitura nessas coleções e criação em amar_sonhos/directus_files.
 
 export interface AmarCategoria {
   id: string;
@@ -19,7 +23,7 @@ export interface AmarServico {
   horario_atendimento: string | null;
   link_externo_acao: string | null;
   status: string;
-  categoria_id: string | null;
+  categoria_id: string | AmarCategoria | null;
   sobre: string | null;
   endereco_mapa: string | null;
 }
@@ -32,13 +36,22 @@ export interface AmarCampanha {
   date_created: string | null;
 }
 
+export interface DirectusArquivo {
+  id: string;
+  type: string | null;
+  filename_download?: string | null;
+  title?: string | null;
+  width?: number | null;
+  height?: number | null;
+}
+
 export interface AmarProjeto {
   id: number;
   status: string;
   ordem: number | null;
   titulo: string;
   descricao: string | null;
-  imagem_capa: string | null;
+  imagem_capa: string | DirectusArquivo | null;
   link_destino: string | null;
   tipo_link: string | null;
   link_imagem: string | null;
@@ -74,13 +87,6 @@ export interface AmarSonho {
   date_created: string | null;
 }
 
-export interface ConfigIntegracao {
-  id: number;
-  nome: string;
-  gemini_api_key: string;
-  status: string;
-}
-
 export interface Schema {
   amar_categorias: AmarCategoria[];
   amar_servicos: AmarServico[];
@@ -89,10 +95,38 @@ export interface Schema {
   amar_cursos: AmarCurso[];
   amar_contatos: AmarContato[];
   amar_sonhos: AmarSonho[];
-  config_integracao: ConfigIntegracao[];
+  directus_files: DirectusArquivo[];
 }
 
-export const directus = createDirectus<Schema>(process.env.NEXT_PUBLIC_DIRECTUS_URL!)
-  .with(rest())
-  .with(staticToken(process.env.DIRECTUS_TOKEN!));
+/** Lê e valida a configuração do Directus. Falha com mensagem clara se faltar variável. */
+export function getDirectusConfig(): { url: string; token: string } {
+  const url = process.env.DIRECTUS_API_URL || process.env.NEXT_PUBLIC_DIRECTUS_URL;
+  const token = process.env.DIRECTUS_TOKEN;
+  if (!url || !token) {
+    throw new Error("Configuração do Directus ausente: defina NEXT_PUBLIC_DIRECTUS_URL e DIRECTUS_TOKEN.");
+  }
+  return { url: url.replace(/\/+$/, ""), token };
+}
 
+const TIMEOUT_MS = 8000;
+
+let client: ReturnType<typeof criarCliente> | null = null;
+
+function criarCliente() {
+  const { url, token } = getDirectusConfig();
+  return createDirectus<Schema>(url, {
+    globals: {
+      // Toda chamada ao Directus tem timeout, para uma lentidão do CMS não travar a página.
+      fetch: (input: RequestInfo | URL, init?: RequestInit) =>
+        fetch(input, { ...init, signal: init?.signal ?? AbortSignal.timeout(TIMEOUT_MS) }),
+    },
+  })
+    .with(rest())
+    .with(staticToken(token));
+}
+
+/** Cliente do Directus, criado sob demanda (não quebra o build quando as variáveis não existem). */
+export function getDirectus() {
+  client ??= criarCliente();
+  return client;
+}
