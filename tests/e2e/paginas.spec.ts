@@ -83,6 +83,22 @@ test.describe("Segurança do conteúdo vindo do CMS", () => {
   });
 });
 
+test.describe("Estrutura comum (layout)", () => {
+  test("barra superior e navegação inferior aparecem uma vez em cada página, inclusive 404", async ({ page }) => {
+    for (const caminho of ["/", "/servicos", "/servicos/cram", "/servicos/cram/atendimento-psicologico", "/campanhas", "/cursos", "/contatos", "/sonho", "/ouvidoria", "/menu", "/nao-existe"]) {
+      await page.goto(caminho);
+      await expect(page.locator("header"), caminho).toHaveCount(1);
+      await expect(page.getByRole("navigation", { name: "Navegação principal" }), caminho).toHaveCount(1);
+      await expect(page.locator("main"), caminho).toHaveCount(1);
+    }
+  });
+
+  test("item atual da navegação fica marcado com aria-current", async ({ page }) => {
+    await page.goto("/cursos");
+    await expect(page.getByRole("link", { name: "Cursos" }).and(page.locator("[aria-current=page]"))).toHaveCount(1);
+  });
+});
+
 test.describe("SEO e PWA", () => {
   test("título por página, com o nome do serviço", async ({ page }) => {
     await page.goto("/servicos");

@@ -1,8 +1,7 @@
 export default function Loading() {
   return (
     <div
-      className="flex min-h-screen flex-col gap-4 px-4 pb-32 pt-24"
-      style={{ backgroundColor: "var(--bg-app)" }}
+      className="flex flex-1 flex-col gap-4 pb-32 pt-24"
       role="status"
       aria-live="polite"
     >

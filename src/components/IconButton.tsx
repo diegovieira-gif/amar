@@ -1,5 +1,3 @@
-"use client";
-
 import { ReactNode } from "react";
 
 type IconButtonProps = {
@@ -22,20 +20,8 @@ export default function IconButton({
       type="button"
       aria-label={ariaLabel}
       onClick={onClick}
-      className={`inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-primary)] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${className ?? ""}`}
-      style={{
-        backgroundColor: isActive ? 'var(--accent-soft)' : 'var(--accent-soft)',
-      }}
-      onMouseEnter={(e) => {
-        if (!isActive) {
-          e.currentTarget.style.backgroundColor = 'var(--accent-hover)';
-        }
-      }}
-      onMouseLeave={(e) => {
-        if (!isActive) {
-          e.currentTarget.style.backgroundColor = 'var(--accent-soft)';
-        }
-      }}
+      className={`inline-flex h-11 w-11 items-center justify-center rounded-full text-[var(--text-primary)] transition focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ${isActive ? "" : "hover:!bg-[var(--accent-hover)]"} ${className ?? ""}`}
+      style={{ backgroundColor: 'var(--accent-soft)' }}
     >
       {children}
     </button>

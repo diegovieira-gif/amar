@@ -10,8 +10,8 @@ export default function ErrorPage({ error, reset }: { error: Error & { digest?: 
 
   return (
     <main
-      className="flex min-h-screen flex-col items-center justify-center gap-5 px-6 text-center"
-      style={{ backgroundColor: "var(--bg-app)", color: "var(--text-primary)" }}
+      className="flex flex-1 flex-col items-center justify-center gap-5 px-6 pb-32 pt-24 text-center"
+      style={{ color: "var(--text-primary)" }}
     >
       <h1 className="text-2xl font-semibold">Algo deu errado</h1>
       <p className="max-w-sm text-sm" style={{ color: "var(--text-secondary)" }}>
